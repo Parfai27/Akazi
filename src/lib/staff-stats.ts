@@ -112,7 +112,7 @@ export async function recordVisit(visitor: string, path: string): Promise<number
 export async function getStaffStats(): Promise<StaffStats> {
   await connection();
   await io();
-  await restoreStudyRecords();
+  const [, remembered] = await Promise.all([restoreStudyRecords(), loadRememberedVisits()]);
   const today = kigaliDay();
   const weekStart = mondayOf(today);
   const monthStart = `${today.slice(0, 7)}-01`;
@@ -123,7 +123,7 @@ export async function getStaffStats(): Promise<StaffStats> {
   const local = sqlite()
     .prepare("SELECT day, visitor, path, job_function AS jobFunction FROM visits")
     .all() as VisitRow[];
-  const stored = mergeVisits(local, await loadRememberedVisits());
+  const stored = mergeVisits(local, remembered);
   const rows = stored.filter((row) => row.day >= queryStart);
 
   const weeks = Array.from({ length: 8 }, (_, index) => {
