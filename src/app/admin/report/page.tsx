@@ -1,6 +1,8 @@
 import { redirect } from "next/navigation";
 import { connection } from "next/server";
 import { Logo } from "@/components/logo";
+import { BriefcaseIcon, CalendarIcon, CheckIcon, EyeIcon, ReportIcon } from "@/components/console/icons";
+import { Card, EmptyState, Kpi, PageHeader, buttonPrimary, field } from "@/components/console/ui";
 import { PrintReport } from "@/components/print-report";
 import { isAdmin } from "@/lib/admin-auth";
 import { reportGeneratedAt, validateReport, type ReportPlace, type ReportStatus } from "@/lib/report-range";
@@ -48,71 +50,73 @@ export default async function ReportPage({ searchParams }: { searchParams: Promi
   return (
     <div>
       <style>{`@media print { .staff-chrome { display: none !important; } body { background: #fff; } }`}</style>
-      <div className="print:hidden">
-        <h1 className="text-3xl font-extrabold tracking-tight sm:text-4xl">Report</h1>
-        <p className="mt-2 max-w-2xl text-sm leading-6 text-muted">
-          Openings Akazi listed between two dates. Both dates are required, the first must be on or before the last, and
-          the last cannot be after today.
-        </p>
-        <form action="/admin/report" className="mt-6 flex flex-wrap items-end gap-3">
-          <label className="text-sm">
-            <span className="mb-1 block font-semibold">From</span>
-            <input
-              name="from"
-              type="date"
-              required
-              defaultValue={search.from ?? ""}
-              className="h-11 rounded-lg border border-line bg-card px-3 text-base outline-none focus-visible:border-forest focus-visible:ring-3 focus-visible:ring-forest/25"
-            />
-          </label>
-          <label className="text-sm">
-            <span className="mb-1 block font-semibold">To</span>
-            <input
-              name="to"
-              type="date"
-              required
-              defaultValue={search.to ?? ""}
-              className="h-11 rounded-lg border border-line bg-card px-3 text-base outline-none focus-visible:border-forest focus-visible:ring-3 focus-visible:ring-forest/25"
-            />
-          </label>
-          <label className="text-sm">
-            <span className="mb-1 block font-semibold">Status</span>
-            <select
-              name="status"
-              defaultValue={search.status ?? "all"}
-              className="h-11 rounded-lg border border-line bg-card px-3 text-base outline-none focus-visible:border-forest focus-visible:ring-3 focus-visible:ring-forest/25"
-            >
-              {STATUSES.map((item) => (
-                <option key={item.id} value={item.id}>
-                  {item.label}
-                </option>
-              ))}
-            </select>
-          </label>
-          <label className="text-sm">
-            <span className="mb-1 block font-semibold">Place</span>
-            <select
-              name="place"
-              defaultValue={search.place ?? "all"}
-              className="h-11 rounded-lg border border-line bg-card px-3 text-base outline-none focus-visible:border-forest focus-visible:ring-3 focus-visible:ring-forest/25"
-            >
-              {PLACES.map((item) => (
-                <option key={item.id} value={item.id}>
-                  {item.label}
-                </option>
-              ))}
-            </select>
-          </label>
-          <button type="submit" className="h-11 rounded-lg bg-forest px-4 text-sm font-semibold text-card hover:bg-forest-deep">
-            Generate
-          </button>
-          {result?.ok ? <PrintReport /> : null}
-        </form>
-        {result && !result.ok ? <p className="mt-3 text-sm text-clay-deep">{result.error}</p> : null}
+      <div className="grid gap-6 print:hidden">
+        <PageHeader
+          eyebrow="Insights"
+          title="Reports"
+          description="A printable list of the openings Akazi listed between two dates. The first date must be on or before the last, and the last cannot be after today."
+        />
+        <Card className="p-5 sm:p-6">
+          <form action="/admin/report" className="grid gap-4 sm:grid-cols-2 lg:grid-cols-[1fr_1fr_1fr_1fr_auto] lg:items-end">
+            <label className="block">
+              <span className="mb-1.5 block text-[13px] font-semibold text-ink">From</span>
+              <input name="from" type="date" required defaultValue={search.from ?? ""} className={field} />
+            </label>
+            <label className="block">
+              <span className="mb-1.5 block text-[13px] font-semibold text-ink">To</span>
+              <input name="to" type="date" required defaultValue={search.to ?? ""} className={field} />
+            </label>
+            <label className="block">
+              <span className="mb-1.5 block text-[13px] font-semibold text-ink">Status</span>
+              <select name="status" defaultValue={search.status ?? "all"} className={field}>
+                {STATUSES.map((item) => (
+                  <option key={item.id} value={item.id}>
+                    {item.label}
+                  </option>
+                ))}
+              </select>
+            </label>
+            <label className="block">
+              <span className="mb-1.5 block text-[13px] font-semibold text-ink">Place</span>
+              <select name="place" defaultValue={search.place ?? "all"} className={field}>
+                {PLACES.map((item) => (
+                  <option key={item.id} value={item.id}>
+                    {item.label}
+                  </option>
+                ))}
+              </select>
+            </label>
+            <div className="flex gap-2">
+              <button type="submit" className={`${buttonPrimary} flex-1 lg:flex-none`}>
+                <ReportIcon className="size-4" />
+                Generate
+              </button>
+              {result?.ok ? <PrintReport /> : null}
+            </div>
+          </form>
+          {result && !result.ok ? (
+            <p className="mt-4 rounded-xl bg-[#fdecea] px-3 py-2 text-sm font-medium text-[#b42318]" role="alert">
+              {result.error}
+            </p>
+          ) : null}
+        </Card>
+        {result?.ok ? (
+          <section className="grid gap-4 sm:grid-cols-3" aria-label="Report summary">
+            <Kpi label="Openings listed" value={rows.length} icon={<BriefcaseIcon className="size-[18px]" />} />
+            <Kpi label="Still open" value={openCount} icon={<CheckIcon className="size-[18px]" />} tone="blue" />
+            <Kpi label="Job page opens" value={opens} icon={<EyeIcon className="size-[18px]" />} tone="violet" />
+          </section>
+        ) : (
+          <Card>
+            <EmptyState icon={<CalendarIcon className="size-6" />} title="Choose a period">
+              Pick two dates and select Generate. The report appears here, ready to print or save as PDF.
+            </EmptyState>
+          </Card>
+        )}
       </div>
 
       {result?.ok ? (
-        <article className="mx-auto mt-8 max-w-4xl bg-card px-5 py-6 text-ink shadow-[0_8px_24px_rgba(30,107,88,0.06)] print:mt-0 print:max-w-none print:shadow-none">
+        <article className="mx-auto mt-6 max-w-4xl rounded-[20px] border border-[#e6ece9] bg-card px-5 py-6 text-ink shadow-[0_8px_24px_rgba(30,107,88,0.06)] print:mt-0 print:max-w-none print:shadow-none">
           <header className="grid items-start gap-4 border-b-2 border-forest pb-4 sm:grid-cols-[auto_1fr] sm:gap-6">
             <Logo />
             <div className="text-center">

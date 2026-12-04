@@ -1,102 +1,137 @@
 "use client";
 
-import { useMemo, useState } from "react";
 import Link from "next/link";
+import { useMemo, useState } from "react";
 import { removeSubscriber } from "@/app/admin/actions";
+import { BellIcon, DownloadIcon, EyeIcon, FileIcon, SearchIcon, TrashIcon } from "@/components/console/icons";
+import { Avatar, Card, DataTable, EmptyState, StatusPill, buttonQuiet, field, td, th, tr } from "@/components/console/ui";
 import type { AlertRow } from "@/lib/staff-directory";
 import { formatPosted } from "@/lib/url";
 
 export function AlertTable({ rows }: { rows: AlertRow[] }) {
   const [query, setQuery] = useState("");
+  const [onlyCv, setOnlyCv] = useState(false);
   const shown = useMemo(() => {
     const q = query.trim().toLowerCase();
-    if (!q) return rows;
-    return rows.filter((row) => `${row.name}\n${row.email}\n${row.studies}`.toLowerCase().includes(q));
-  }, [query, rows]);
+    return rows.filter((row) => {
+      if (onlyCv && !row.hasCv) return false;
+      return !q || `${row.name}\n${row.email}\n${row.studies}`.toLowerCase().includes(q);
+    });
+  }, [onlyCv, query, rows]);
 
   return (
-    <div>
-      <div className="flex flex-wrap items-center gap-3">
-        <label className="block min-w-0 flex-1 sm:max-w-md">
+    <Card>
+      <div className="flex flex-wrap items-center gap-3 px-4 py-4 sm:px-6">
+        <label className="relative block min-w-0 flex-1 sm:max-w-sm">
           <span className="sr-only">Search signups</span>
+          <SearchIcon className="pointer-events-none absolute top-1/2 left-3.5 size-4 -translate-y-1/2 text-[#8a9690]" />
           <input
             value={query}
             onChange={(event) => setQuery(event.target.value)}
-            placeholder="Name, email, or studies…"
-            className="h-11 w-full rounded-lg border border-line bg-card px-4 text-base outline-none focus-visible:border-forest focus-visible:ring-3 focus-visible:ring-forest/25"
+            placeholder="Search name, email, or studies…"
+            autoComplete="off"
+            className={`${field} pl-10`}
           />
         </label>
-        <a href="/admin/export?kind=alerts" className="inline-flex h-11 items-center rounded-lg border border-line bg-card px-4 text-sm font-semibold hover:border-forest hover:text-forest">
-          Download PDF
+        <label className="inline-flex h-11 cursor-pointer items-center gap-2 rounded-xl border border-[#e2e8e5] bg-white px-3.5 text-sm font-semibold text-ink">
+          <input type="checkbox" checked={onlyCv} onChange={(event) => setOnlyCv(event.target.checked)} className="size-4 accent-forest" />
+          With a CV
+        </label>
+        <a href="/admin/export?kind=alerts" className={`${buttonQuiet} ml-auto`}>
+          <DownloadIcon className="size-4" />
+          Export PDF
         </a>
       </div>
-      <p className="mt-3 text-sm text-muted">
-        {shown.length} {shown.length === 1 ? "signup" : "signups"}
-        {query.trim() ? " match" : ""}
-      </p>
-      <div className="mt-4 overflow-x-auto rounded-2xl border border-line bg-card">
-        <table className="w-full min-w-[44rem] text-left text-sm">
-          <thead className="border-b border-line text-xs font-semibold tracking-wide text-muted uppercase">
-            <tr>
-              <th className="px-4 py-3">Name</th>
-              <th className="px-4 py-3">Email</th>
-              <th className="px-4 py-3">Studies</th>
-              <th className="px-4 py-3">CV</th>
-              <th className="px-4 py-3">Signed up</th>
-              <th className="px-4 py-3">
-                <span className="sr-only">Remove</span>
+
+      {shown.length === 0 ? (
+        <EmptyState icon={<BellIcon className="size-6" />} title="No signups match">
+          Try another name or email.
+        </EmptyState>
+      ) : (
+        <DataTable
+          minWidth="50rem"
+          head={
+            <>
+              <th className={th}>Person</th>
+              <th className={th}>Studies</th>
+              <th className={th}>CV</th>
+              <th className={th}>Signed up</th>
+              <th className={th}>
+                <span className="sr-only">Actions</span>
               </th>
-            </tr>
-          </thead>
+            </>
+          }
+        >
           <tbody>
-            {shown.length === 0 ? (
-              <tr>
-                <td colSpan={6} className="px-4 py-8 text-muted">
-                  No signups match that search.
+            {shown.map((row) => (
+              <tr key={row.id} className={tr}>
+                <td className={td}>
+                  <div className="flex min-w-0 items-center gap-3">
+                    <Avatar name={row.name || row.email} />
+                    <div className="min-w-0">
+                      <p className="max-w-[16rem] truncate font-semibold text-ink">{row.name}</p>
+                      <a href={`mailto:${row.email}`} className="block max-w-[16rem] truncate text-xs text-forest underline-offset-4 hover:underline">
+                        {row.email}
+                      </a>
+                    </div>
+                  </div>
                 </td>
-              </tr>
-            ) : (
-              shown.map((row) => (
-                <tr key={row.id} className="border-b border-line last:border-0">
-                  <td className="px-4 py-3 font-semibold">{row.name}</td>
-                  <td className="px-4 py-3">
-                    <a className="text-forest underline-offset-4 hover:underline" href={`mailto:${row.email}`}>
-                      {row.email}
-                    </a>
-                  </td>
-                  <td className="max-w-xs px-4 py-3 text-muted">{row.studies || "Not given"}</td>
-                  <td className="px-4 py-3">
+                <td className={td}>
+                  <p className="line-clamp-2 max-w-[18rem] text-[13px] text-[#4b5753]">{row.studies || "Not given"}</p>
+                </td>
+                <td className={td}>
+                  {row.hasCv ? <StatusPill tone="green">Attached</StatusPill> : <StatusPill tone="gray">None</StatusPill>}
+                </td>
+                <td className={`${td} whitespace-nowrap text-[#6b7772]`}>{formatPosted(row.createdAt)}</td>
+                <td className={`${td} text-right`}>
+                  <div className="flex items-center justify-end gap-1">
                     {row.hasCv ? (
-                      <span className="flex flex-wrap gap-x-3 gap-y-1">
-                        <Link href={`/admin/alerts/${row.id}`} className="font-semibold text-forest underline-offset-4 hover:underline">
-                          View
+                      <>
+                        <Link
+                          href={`/admin/alerts/${row.id}`}
+                          aria-label={`View ${row.name}'s CV`}
+                          title="View CV"
+                          className="inline-flex size-8 items-center justify-center rounded-lg text-[#6b7772] hover:bg-[#eef6f2] hover:text-forest"
+                        >
+                          <EyeIcon className="size-4" />
                         </Link>
                         <a
                           href={`/admin/alerts/${row.id}/cv`}
-                          className="font-semibold text-forest underline-offset-4 hover:underline"
+                          aria-label={`Download ${row.name}'s CV`}
+                          title="Download CV"
+                          className="inline-flex size-8 items-center justify-center rounded-lg text-[#6b7772] hover:bg-[#eef6f2] hover:text-forest"
                         >
-                          Download
+                          <FileIcon className="size-4" />
                         </a>
-                      </span>
-                    ) : (
-                      "No"
-                    )}
-                  </td>
-                  <td className="px-4 py-3 text-muted">{formatPosted(row.createdAt)}</td>
-                  <td className="px-4 py-3 text-right">
-                    <form action={removeSubscriber}>
+                      </>
+                    ) : null}
+                    <form
+                      action={removeSubscriber}
+                      onSubmit={(event) => {
+                        if (!window.confirm(`Remove ${row.name} (${row.email}) from alerts? This cannot be undone.`)) event.preventDefault();
+                      }}
+                    >
                       <input type="hidden" name="id" value={row.id} />
-                      <button type="submit" className="text-sm font-semibold text-clay-deep underline-offset-4 hover:underline">
-                        Remove
+                      <button
+                        type="submit"
+                        aria-label={`Remove ${row.name}`}
+                        title="Remove from alerts"
+                        className="inline-flex size-8 items-center justify-center rounded-lg text-[#6b7772] hover:bg-[#fdecea] hover:text-[#b42318]"
+                      >
+                        <TrashIcon className="size-4" />
                       </button>
                     </form>
-                  </td>
-                </tr>
-              ))
-            )}
+                  </div>
+                </td>
+              </tr>
+            ))}
           </tbody>
-        </table>
-      </div>
-    </div>
+        </DataTable>
+      )}
+      <p className="border-t border-[#eef2f0] px-4 py-3 text-sm text-[#6b7772] sm:px-6">
+        <span className="font-semibold text-ink tabular-nums">{shown.length}</span> of{" "}
+        <span className="font-semibold text-ink tabular-nums">{rows.length}</span> signups
+      </p>
+    </Card>
   );
 }

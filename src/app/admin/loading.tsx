@@ -1,20 +1,19 @@
 /** Shown at once when a staff page is opened, while its records load. */
 export default function StaffLoading() {
+  const block = "animate-pulse rounded-[20px] border border-[#e6ece9] bg-white motion-reduce:animate-none";
   return (
-    <div role="status" aria-live="polite" aria-busy="true">
+    <div role="status" aria-live="polite" aria-busy="true" className="grid gap-6">
       <span className="sr-only">Loading…</span>
-      <div className="h-9 w-48 animate-pulse rounded-lg bg-line motion-reduce:animate-none" />
-      <div className="mt-3 h-4 w-full max-w-xl animate-pulse rounded bg-line/70 motion-reduce:animate-none" />
-      <div className="mt-8 grid gap-3 sm:grid-cols-3">
-        {[0, 1, 2].map((item) => (
-          <div key={item} className="h-24 animate-pulse rounded-2xl border border-line bg-card motion-reduce:animate-none" />
+      <div>
+        <div className="h-3 w-20 animate-pulse rounded bg-[#dfe7e3] motion-reduce:animate-none" />
+        <div className="mt-3 h-8 w-64 animate-pulse rounded-lg bg-[#dfe7e3] motion-reduce:animate-none" />
+      </div>
+      <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+        {[0, 1, 2, 3].map((item) => (
+          <div key={item} className={`${block} h-32`} />
         ))}
       </div>
-      <div className="mt-6 grid gap-2 rounded-2xl border border-line bg-card p-4">
-        {[0, 1, 2, 3, 4, 5].map((item) => (
-          <div key={item} className="h-10 animate-pulse rounded-lg bg-wash motion-reduce:animate-none" />
-        ))}
-      </div>
+      <div className={`${block} h-96`} />
     </div>
   );
 }
