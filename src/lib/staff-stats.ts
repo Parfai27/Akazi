@@ -15,6 +15,13 @@ export type StaffStats = {
   today: VisitTotals;
   week: VisitTotals;
   month: VisitTotals;
+  /** The same stretch one period earlier, for the change badges. */
+  yesterday: VisitTotals;
+  lastWeek: VisitTotals;
+  lastMonth: VisitTotals;
+  /** The last 14 days, oldest first. */
+  days: { label: string; people: number; visits: number }[];
+  signupsLastMonth: number;
   weeks: { label: string; people: number; visits: number }[];
   months: { label: string; people: number; visits: number }[];
   functions: { id: JobFunction; label: string; visits: number; share: number }[];
@@ -68,7 +75,7 @@ function shortMonth(ym: string) {
     month: "short",
     year: "2-digit",
     timeZone: "UTC",
-  });
+  }).replace("Sept", "Sep");
 }
 
 function tally(rows: VisitRow[], from: string, to: string): VisitTotals {
@@ -112,18 +119,22 @@ export async function recordVisit(visitor: string, path: string): Promise<number
 export async function getStaffStats(): Promise<StaffStats> {
   await connection();
   await io();
-  await restoreStudyRecords();
+  const [, remembered] = await Promise.all([restoreStudyRecords(), loadRememberedVisits()]);
   const today = kigaliDay();
   const weekStart = mondayOf(today);
   const monthStart = `${today.slice(0, 7)}-01`;
   const weekChartStart = mondayOf(addDays(today, -7 * 7));
+  const lastWeekStart = addDays(weekStart, -7);
+  const lastWeekEnd = addDays(today, -7);
+  const lastMonthKey = shiftMonth(today.slice(0, 7), -1);
+  const lastMonthEnd = `${lastMonthKey}-${today.slice(8, 10)}`;
   const monthKeys = Array.from({ length: 6 }, (_, index) => shiftMonth(today.slice(0, 7), index - 5));
   const queryStart = `${monthKeys[0]}-01` < weekChartStart ? `${monthKeys[0]}-01` : weekChartStart;
 
   const local = sqlite()
     .prepare("SELECT day, visitor, path, job_function AS jobFunction FROM visits")
     .all() as VisitRow[];
-  const stored = mergeVisits(local, await loadRememberedVisits());
+  const stored = mergeVisits(local, remembered);
   const rows = stored.filter((row) => row.day >= queryStart);
 
   const weeks = Array.from({ length: 8 }, (_, index) => {
@@ -165,6 +176,14 @@ export async function getStaffStats(): Promise<StaffStats> {
   return {
     all: { people: Number(all.people ?? 0), visits: Number(all.visits ?? 0) },
     today: tally(rows, today, today),
+    yesterday: tally(rows, addDays(today, -1), addDays(today, -1)),
+    lastWeek: tally(rows, lastWeekStart, lastWeekEnd),
+    lastMonth: tally(rows, `${lastMonthKey}-01`, lastMonthEnd),
+    days: Array.from({ length: 14 }, (_, index) => {
+      const day = addDays(today, index - 13);
+      return { label: shortDay(day), ...tally(rows, day, day) };
+    }),
+    signupsLastMonth: signupCounts.get(lastMonthKey) ?? 0,
     week: tally(rows, weekStart, today),
     month: tally(rows, monthStart, today),
     weeks,

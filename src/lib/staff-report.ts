@@ -1,7 +1,7 @@
 import { io } from "next/cache";
 import { connection } from "next/server";
 import { sqlite } from "@/db";
-import { jobViewerCount } from "@/lib/record-log";
+import { viewerCounts, viewKey } from "@/lib/record-log";
 import type { ReportQuery } from "@/lib/report-range";
 import { placeLabel } from "@/lib/tag";
 
@@ -47,9 +47,10 @@ export async function reportOpenings(query: ReportQuery): Promise<ReportRow[]> {
     .prepare("SELECT path, COUNT(DISTINCT visitor) AS total FROM visits GROUP BY path")
     .all() as { path: string; total: number }[];
   const local = new Map(counted.map((row) => [row.path, row.total]));
+  const keptCounts = await viewerCounts();
   const rows: ReportRow[] = [];
   for (const job of chosen) {
-    const kept = await jobViewerCount(job.sourceId, job.externalId);
+    const kept = keptCounts?.get(viewKey(job.sourceId, job.externalId));
     rows.push({
       title: job.title,
       company: job.company,

@@ -1,3 +1,5 @@
+import { staleCache } from "@/lib/stale-cache";
+
 type VisitRow = {
   day: string;
   visitor: string;
@@ -41,8 +43,15 @@ export async function rememberVisit(row: VisitRow) {
   }
 }
 
+const visitCache = staleCache(fetchRememberedVisits, { freshMs: 60_000, keepMs: 30 * 60_000 });
+
+/** Kept visits, answered from a recent copy while a newer one loads in the background. */
 export async function loadRememberedVisits(): Promise<VisitRow[]> {
   if (!hookReady()) return [];
+  return visitCache.get();
+}
+
+async function fetchRememberedVisits(): Promise<VisitRow[]> {
   try {
     const reply = await postHook({ kind: "visits" }, 8_000);
     const rows: VisitRow[] = [];

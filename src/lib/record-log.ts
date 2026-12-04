@@ -1,4 +1,5 @@
 import { sqlite } from "@/db";
+import { staleCache } from "@/lib/stale-cache";
 
 export type KeptSubscriber = {
   name: string;
@@ -275,32 +276,25 @@ export async function rememberReviewed(keys: string[]) {
   invalidateStudyRecords();
 }
 
-let bundleTask: Promise<KeptBundle> | null = null;
-let bundleAt = 0;
+const bundleCache = staleCache(fetchBundle, { freshMs: 60_000, keepMs: 30 * 60_000 });
 
 function invalidateStudyRecords() {
-  bundleTask = null;
-  bundleAt = 0;
+  bundleCache.clear();
 }
 
 async function loadBundle(): Promise<KeptBundle> {
   const empty = { subscribers: [], mail: [], reviewed: [] };
   if (!hookReady()) return empty;
-  const now = Date.now();
-  if (bundleTask && now - bundleAt < 20_000) return bundleTask;
-  bundleAt = now;
-  bundleTask = fetchBundle().catch((error: unknown) => {
-    bundleTask = null;
-    bundleAt = 0;
-    throw error;
-  });
-  return bundleTask;
+  return bundleCache.get();
 }
 
 async function fetchBundle(): Promise<KeptBundle> {
-  const subscribers = await readBucket("subscriber");
-  const mailListed = await readBucket("mail");
-  const seenListed = await readBucket("seen");
+  // The three lists are independent, so they are asked for at the same time.
+  const [subscribers, mailListed, seenListed] = await Promise.all([
+    readBucket("subscriber"),
+    readBucket("mail"),
+    readBucket("seen"),
+  ]);
   if (!subscribers.ok && !mailListed.ok) throw new Error("record list failed");
   const mailRows = mailListed.ok ? mailListed.rows : [];
   const seenRows = seenListed.ok ? seenListed.rows : [];
@@ -424,10 +418,15 @@ function withMailSignups(bundle: KeptBundle): KeptBundle {
 }
 
 /** Put saved signups, mail history, and reviewed openings back into the local database. */
+let appliedBundle: KeptBundle | null = null;
+
 export async function restoreStudyRecords(): Promise<Set<string>> {
   if (!hookReady()) return new Set();
   try {
     const bundle = await loadBundle();
+    // The same kept copy was already written into the local database.
+    if (bundle === appliedBundle) return new Set(bundle.reviewed);
+    appliedBundle = bundle;
     const merged = withMailSignups(bundle);
     applyBundle(merged);
     const saved = new Set(bundle.subscribers.map((person) => person.email.toLowerCase()));
@@ -440,40 +439,42 @@ export async function restoreStudyRecords(): Promise<Set<string>> {
   }
 }
 
-let viewerTask: Promise<Map<string, string[]>> | null = null;
-let viewerAt = 0;
+async function fetchViewers(): Promise<Map<string, string[]>> {
+  const rows = await listBucket("views");
+  const map = new Map<string, string[]>();
+  for (const row of rows) {
+    try {
+      const parsed = JSON.parse(row.payload) as unknown;
+      if (!Array.isArray(parsed)) continue;
+      const people = parsed.filter((item): item is string => typeof item === "string" && /^[a-f0-9]{32}$/.test(item));
+      map.set(row.key, people);
+    } catch {
+      // Skip a damaged row.
+    }
+  }
+  return map;
+}
+
+const viewerCache = staleCache(fetchViewers, { freshMs: 60_000, keepMs: 30 * 60_000 });
 
 function invalidateViewers() {
-  viewerTask = null;
-  viewerAt = 0;
+  viewerCache.clear();
 }
 
 async function loadViewers(): Promise<Map<string, string[]>> {
   if (!hookReady()) return new Map();
-  const now = Date.now();
-  if (viewerTask && now - viewerAt < 20_000) return viewerTask;
-  viewerAt = now;
-  viewerTask = listBucket("views")
-    .then((rows) => {
-      const map = new Map<string, string[]>();
-      for (const row of rows) {
-        try {
-          const parsed = JSON.parse(row.payload) as unknown;
-          if (!Array.isArray(parsed)) continue;
-          const people = parsed.filter((item): item is string => typeof item === "string" && /^[a-f0-9]{32}$/.test(item));
-          map.set(row.key, people);
-        } catch {
-          // Skip a damaged row.
-        }
-      }
-      return map;
-    })
-    .catch((error: unknown) => {
-      viewerTask = null;
-      viewerAt = 0;
-      throw error;
-    });
-  return viewerTask;
+  return viewerCache.get();
+}
+
+/** Viewer counts for every role at once, keyed by viewKey. Null when the kept log is unavailable. */
+export async function viewerCounts(): Promise<Map<string, number> | null> {
+  if (!hookReady()) return null;
+  try {
+    const map = await loadViewers();
+    return new Map([...map].map(([key, people]) => [key, people.length]));
+  } catch {
+    return null;
+  }
 }
 
 export function viewKey(sourceId: string, externalId: string) {

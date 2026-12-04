@@ -1,12 +1,16 @@
 "use client";
 
+import { PrinterIcon } from "@/components/console/icons";
+import { buttonQuiet } from "@/components/console/ui";
+
 export function PrintReport() {
   return (
     <button
       type="button"
       onClick={() => window.print()}
-      className="inline-flex h-11 items-center rounded-lg bg-forest px-4 text-sm font-semibold text-card hover:bg-forest-deep print:hidden"
+      className={`${buttonQuiet} print:hidden`}
     >
+      <PrinterIcon className="size-4" />
       Print
     </button>
   );

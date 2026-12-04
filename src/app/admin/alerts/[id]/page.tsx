@@ -1,5 +1,7 @@
 import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
+import { ChevronIcon, DownloadIcon, FileIcon, MailIcon } from "@/components/console/icons";
+import { Avatar, Card, CardHeader, EmptyState, StatusPill, buttonPrimary, buttonQuiet } from "@/components/console/ui";
 import { isAdmin } from "@/lib/admin-auth";
 import { getSignup } from "@/lib/staff-directory";
 import { formatPosted } from "@/lib/url";
@@ -16,54 +18,82 @@ export default async function SignupCvPage({ params }: { params: Promise<{ id: s
   const { id } = await params;
   const person = await getSignup(Number(id));
   if (!person) notFound();
+  const hasCv = person.hasFile || Boolean(person.cvText);
+  const isPdf = person.hasFile && (person.cvType === "application/pdf" || person.cvName.toLowerCase().endsWith(".pdf"));
 
   return (
-    <div>
-      <Link href="/admin/alerts" className="text-sm font-semibold text-forest underline-offset-4 hover:underline">
-        Alerts
+    <div className="grid gap-6">
+      <Link href="/admin/alerts" className="inline-flex w-fit items-center gap-1 text-sm font-semibold text-forest hover:underline">
+        <ChevronIcon direction="left" className="size-4" />
+        Alert signups
       </Link>
-      <h1 className="mt-3 text-3xl font-extrabold tracking-tight">{person.name}</h1>
-      <p className="mt-2 text-sm text-muted">
-        <a className="text-forest underline-offset-4 hover:underline" href={`mailto:${person.email}`}>
-          {person.email}
-        </a>
-        {" · "}
-        Signed up {formatPosted(person.createdAt)}
-      </p>
-      <p className="mt-4 text-sm leading-6 text-muted">
-        Studies: {person.studies || "Not given"}
-      </p>
-      <div className="mt-6 flex flex-wrap items-center gap-4">
-        <h2 className="text-lg font-extrabold">CV</h2>
-        {person.hasFile || person.cvText ? (
-          <a
-            href={`/admin/alerts/${person.id}/cv`}
-            className="inline-flex h-11 items-center rounded-lg bg-forest px-4 text-sm font-semibold text-card hover:bg-forest-deep"
-          >
-            Download
-          </a>
-        ) : null}
-      </div>
-      {person.hasFile && (person.cvType === "application/pdf" || person.cvName.toLowerCase().endsWith(".pdf")) ? (
-        <iframe
-          title={`${person.name} CV`}
-          src={`/admin/alerts/${person.id}/cv?view=1`}
-          className="mt-3 h-[70vh] w-full max-w-3xl rounded-2xl border border-line bg-card"
-        />
-      ) : person.cvText ? (
-        <div className="mt-3 max-w-3xl">
-          {person.hasFile ? null : (
-            <p className="mb-3 text-sm text-muted">This CV was pasted as text, so the download is that text.</p>
-          )}
-          <pre className="overflow-x-auto whitespace-pre-wrap rounded-2xl border border-line bg-card p-5 text-sm leading-6 text-ink">
-            {person.cvText}
-          </pre>
+
+      <Card className="p-5 sm:p-6">
+        <div className="flex flex-wrap items-center gap-4">
+          <Avatar name={person.name || person.email} size="lg" />
+          <div className="min-w-0 flex-1">
+            <h1 className="text-2xl font-extrabold tracking-[-0.02em] break-words text-ink">{person.name}</h1>
+            <p className="mt-1 text-sm text-[#6b7772]">Signed up {formatPosted(person.createdAt)}</p>
+          </div>
+          <div className="flex flex-wrap gap-2">
+            <a href={`mailto:${person.email}`} className={buttonQuiet}>
+              <MailIcon className="size-4" />
+              Email
+            </a>
+            {hasCv ? (
+              <a href={`/admin/alerts/${person.id}/cv`} className={buttonPrimary}>
+                <DownloadIcon className="size-4" />
+                Download CV
+              </a>
+            ) : null}
+          </div>
         </div>
-      ) : (
-        <p className="mt-3 rounded-2xl border border-dashed border-line bg-card px-5 py-10 text-sm text-muted">
-          This person did not submit a CV.
-        </p>
-      )}
+        <dl className="mt-6 grid gap-4 border-t border-[#eef2f0] pt-5 text-sm sm:grid-cols-3">
+          <div className="min-w-0">
+            <dt className="text-xs font-semibold tracking-[0.08em] text-[#7b8782] uppercase">Email</dt>
+            <dd className="mt-1 truncate font-medium">
+              <a href={`mailto:${person.email}`} className="text-forest underline-offset-4 hover:underline">
+                {person.email}
+              </a>
+            </dd>
+          </div>
+          <div className="min-w-0">
+            <dt className="text-xs font-semibold tracking-[0.08em] text-[#7b8782] uppercase">Studies</dt>
+            <dd className="mt-1 font-medium break-words text-ink">{person.studies || "Not given"}</dd>
+          </div>
+          <div>
+            <dt className="text-xs font-semibold tracking-[0.08em] text-[#7b8782] uppercase">CV</dt>
+            <dd className="mt-1">
+              {person.hasFile ? (
+                <StatusPill tone="green">{person.cvName || "File attached"}</StatusPill>
+              ) : person.cvText ? (
+                <StatusPill tone="blue">Pasted as text</StatusPill>
+              ) : (
+                <StatusPill tone="gray">None</StatusPill>
+              )}
+            </dd>
+          </div>
+        </dl>
+      </Card>
+
+      <Card>
+        <CardHeader title="CV" description={person.hasFile ? "The file they uploaded." : person.cvText ? "This CV was pasted as text, so the download is that text." : undefined} />
+        <div className="p-5 sm:p-6">
+          {isPdf ? (
+            <iframe
+              title={`${person.name} CV`}
+              src={`/admin/alerts/${person.id}/cv?view=1`}
+              className="h-[75vh] w-full rounded-2xl border border-[#e6ece9] bg-[#f6f9f7]"
+            />
+          ) : person.cvText ? (
+            <pre className="overflow-x-auto rounded-2xl bg-[#f6f9f7] p-5 font-sans text-sm leading-7 whitespace-pre-wrap text-ink">{person.cvText}</pre>
+          ) : (
+            <EmptyState icon={<FileIcon className="size-6" />} title="No CV submitted">
+              This person signed up with their studies only.
+            </EmptyState>
+          )}
+        </div>
+      </Card>
     </div>
   );
 }

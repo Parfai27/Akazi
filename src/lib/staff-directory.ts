@@ -2,7 +2,7 @@ import { io } from "next/cache";
 import { connection } from "next/server";
 import { sqlite } from "@/db";
 import { functionLabel, jobFunction } from "@/lib/organize";
-import { jobViewerCount, loadKeptMail, restoreStudyRecords, signupCv, type KeptMail } from "@/lib/record-log";
+import { loadKeptMail, restoreStudyRecords, signupCv, viewerCounts, viewKey, type KeptMail } from "@/lib/record-log";
 import { loadRememberedVisits, mergeVisits } from "@/lib/visit-log";
 
 export type OpeningRow = {
@@ -69,7 +69,8 @@ type JobSql = {
 
 export async function getOpeningRows(): Promise<OpeningRow[]> {
   await io();
-  await restoreStudyRecords();
+  // The kept records, visits, and viewer counts come from the same slow store, so they load together.
+  const [, remembered, kept] = await Promise.all([restoreStudyRecords(), loadRememberedVisits(), viewerCounts()]);
   const jobs = sqlite()
     .prepare(
       `SELECT id, public_id AS publicId, title, company, source_id AS sourceId, external_id AS externalId,
@@ -80,7 +81,7 @@ export async function getOpeningRows(): Promise<OpeningRow[]> {
   const local = sqlite()
     .prepare("SELECT day, visitor, path, job_function AS jobFunction FROM visits")
     .all() as { day: string; visitor: string; path: string; jobFunction: string | null }[];
-  const visits = mergeVisits(local, await loadRememberedVisits());
+  const visits = mergeVisits(local, remembered);
   const byKey = new Map<string, number>();
   for (const visit of visits) {
     const key = /^\/jobs\/([0-9a-f]{16})$/.exec(visit.path)?.[1];
@@ -89,7 +90,7 @@ export async function getOpeningRows(): Promise<OpeningRow[]> {
   }
   const rows = [];
   for (const job of jobs) {
-    const kept = await jobViewerCount(job.sourceId, job.externalId);
+    const keptViews = kept ? (kept.get(viewKey(job.sourceId, job.externalId)) ?? 0) : null;
     rows.push({
       id: job.id,
       href: `/jobs/${job.publicId}`,
@@ -99,7 +100,7 @@ export async function getOpeningRows(): Promise<OpeningRow[]> {
       active: Boolean(job.isActive),
       isNew: Boolean(job.isNew),
       deadline: job.deadlineAt,
-      views: kept ?? byKey.get(job.publicId) ?? 0,
+      views: keptViews ?? byKey.get(job.publicId) ?? 0,
     });
   }
   return rows
@@ -225,8 +226,7 @@ function mailFromKept(kept: KeptMail[]) {
 export async function getMailLog(): Promise<{ summary: MailSummary; rows: MailRow[] }> {
   await connection();
   await io();
-  await restoreStudyRecords();
-  const kept = await loadKeptMail();
+  const [, kept] = await Promise.all([restoreStudyRecords(), loadKeptMail()]);
   if (kept) return mailFromKept(kept);
   const rows = sqlite()
     .prepare(
