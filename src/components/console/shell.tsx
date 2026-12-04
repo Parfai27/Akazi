@@ -39,7 +39,7 @@ function isActive(path: string, item: (typeof NAV)[number]) {
 function Sidebar({ counts, onNavigate }: { counts: ShellCounts; onNavigate?: () => void }) {
   const path = usePathname();
   return (
-    <div className="flex h-full flex-col">
+    <div className="flex min-h-full flex-col">
       <Link href="/admin" onClick={onNavigate} className="flex items-center gap-3 rounded-2xl px-2 py-1.5">
         <LogoMark className="size-9" />
         <span className="min-w-0">
@@ -150,7 +150,7 @@ export function ConsoleShell({ counts, today, children }: { counts: ShellCounts;
 
   return (
     <div className="min-h-screen bg-[#f3f6f4] text-ink lg:pl-[272px] print:!bg-white print:!pl-0">
-      <aside className="staff-chrome fixed inset-y-0 left-0 z-40 hidden w-[272px] bg-[#0d221c] bg-[radial-gradient(120%_60%_at_0%_0%,rgba(95,191,153,0.18),transparent_60%)] px-4 py-6 lg:block">
+      <aside className="staff-chrome fixed inset-y-0 left-0 z-40 hidden w-[272px] bg-[#0d221c] bg-[radial-gradient(120%_60%_at_0%_0%,rgba(95,191,153,0.18),transparent_60%)] [scrollbar-color:rgba(255,255,255,0.18)_transparent] [scrollbar-width:thin] px-4 py-6 lg:block lg:overflow-y-auto lg:overscroll-contain">
         <Sidebar counts={counts} />
       </aside>
 
