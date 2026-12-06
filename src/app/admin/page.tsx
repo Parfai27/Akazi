@@ -33,7 +33,7 @@ export const metadata = {
 
 export default function AdminPage({ searchParams }: { searchParams: Promise<Search> }) {
   return (
-    <Suspense fallback={<div className="min-h-screen bg-[#f3f6f4]" />}>
+    <Suspense fallback={<div className="min-h-screen bg-sage-100" />}>
       <AdminPanel searchParams={searchParams} />
     </Suspense>
   );
@@ -59,19 +59,19 @@ function greeting() {
 
 function LoginScreen({ failed }: { failed: boolean }) {
   return (
-    <div className="grid min-h-screen bg-[#f3f6f4] lg:grid-cols-[1.05fr_1fr]">
-      <div className="relative hidden overflow-hidden bg-[#0d221c] p-12 text-white lg:flex lg:flex-col">
+    <div className="grid min-h-screen bg-sage-100 lg:grid-cols-[1.05fr_1fr]">
+      <div className="relative hidden overflow-hidden bg-night-950 p-12 text-white lg:flex lg:flex-col">
         <div className="absolute inset-0 bg-[radial-gradient(80%_60%_at_10%_10%,rgba(95,191,153,0.28),transparent_60%),radial-gradient(60%_50%_at_90%_90%,rgba(245,185,66,0.16),transparent_60%)]" />
         <div className="relative flex items-center gap-3">
           <LogoMark className="size-10" />
           <span className="text-xl font-extrabold tracking-[-0.03em]">Akazi</span>
         </div>
         <div className="relative mt-auto max-w-md">
-          <p className="text-xs font-semibold tracking-[0.16em] text-[#8fb5a6] uppercase">Staff console</p>
+          <p className="text-xs font-semibold tracking-[0.16em] text-night-300 uppercase">Staff console</p>
           <h1 className="mt-3 text-4xl leading-[1.1] font-extrabold tracking-[-0.03em]">
             Everything happening on the board, in one place.
           </h1>
-          <p className="mt-4 text-base leading-7 text-[#c3d6ce]">
+          <p className="mt-4 text-base leading-7 text-night-100">
             Visits, alert signups, openings, mail, and the career pages Akazi reads every day.
           </p>
           <div className="mt-10 grid grid-cols-3 gap-3">
@@ -81,7 +81,7 @@ function LoginScreen({ failed }: { failed: boolean }) {
               { icon: <BellIcon className="size-5" />, label: "Alerts" },
             ].map((item) => (
               <div key={item.label} className="rounded-2xl border border-white/10 bg-white/[0.06] p-4">
-                <span className="text-[#5fbf99]">{item.icon}</span>
+                <span className="text-mint-400">{item.icon}</span>
                 <p className="mt-3 text-sm font-semibold">{item.label}</p>
               </div>
             ))}
@@ -94,24 +94,24 @@ function LoginScreen({ failed }: { failed: boolean }) {
             <LogoMark className="size-10" />
             <span className="text-xl font-extrabold tracking-[-0.03em]">Akazi</span>
           </div>
-          <span className="mt-10 inline-flex size-12 items-center justify-center rounded-2xl bg-white text-forest shadow-[0_8px_24px_-12px_rgba(16,24,20,0.25)] lg:mt-0">
+          <span className="mt-10 inline-flex size-12 items-center justify-center rounded-2xl bg-white text-forest lg:mt-0">
             <LockIcon className="size-6" />
           </span>
           <h2 className="mt-6 text-3xl font-extrabold tracking-[-0.03em] text-ink">Welcome back</h2>
-          <p className="mt-2 text-sm leading-6 text-[#5f6b66]">Sign in with the staff password to open the console.</p>
+          <p className="mt-2 text-sm leading-6 text-sage-600">Sign in with the staff password to open the console.</p>
           <label className="mt-8 block">
             <span className="mb-1.5 block text-sm font-semibold text-ink">Password</span>
             <input name="password" type="password" required autoComplete="current-password" autoFocus className={field} />
           </label>
           {failed ? (
-            <p className="mt-3 rounded-xl bg-[#fdecea] px-3 py-2 text-sm font-medium text-[#b42318]" role="alert">
+            <p className="mt-3 rounded-xl bg-red-50 px-3 py-2 text-sm font-medium text-red-700" role="alert">
               That password did not match. Try again.
             </p>
           ) : null}
           <button type="submit" className={`${buttonPrimary} mt-5 w-full`}>
             Sign in
           </button>
-          <p className="mt-6 text-xs leading-5 text-[#8a9690]">Staff only. Sessions last 14 days on this device.</p>
+          <p className="mt-6 text-xs leading-5 text-sage-400">Staff only. Sessions last 14 days on this device.</p>
         </form>
       </div>
     </div>
@@ -121,7 +121,7 @@ function LoginScreen({ failed }: { failed: boolean }) {
 async function AdminPanel({ searchParams }: { searchParams: Promise<Search> }) {
   const configured = Boolean(process.env.ADMIN_PASSWORD?.trim());
   if (!configured) {
-    return <p className="px-4 py-16 text-[#5f6b66]">Set ADMIN_PASSWORD in .env.local, then restart the site.</p>;
+    return <p className="px-4 py-16 text-sage-600">Set ADMIN_PASSWORD in .env.local, then restart the site.</p>;
   }
 
   if (!(await isAdmin())) {
@@ -151,13 +151,13 @@ async function AdminPanel({ searchParams }: { searchParams: Promise<Search> }) {
           <h1 className="mt-1 text-[28px] leading-tight font-extrabold tracking-[-0.02em] text-ink sm:text-[32px]">
             {greeting()}, team
           </h1>
-          <p className="mt-2 max-w-2xl text-sm leading-6 text-[#5f6b66]">
+          <p className="mt-2 max-w-2xl text-sm leading-6 text-sage-600">
             {stats.today.people} {stats.today.people === 1 ? "person has" : "people have"} visited today, and {newCount}{" "}
             {newCount === 1 ? "opening is" : "openings are"} waiting for review.
           </p>
         </div>
         <div className="flex flex-wrap gap-2">
-          <Link href="/admin/report" className="inline-flex h-11 items-center gap-2 rounded-xl border border-[#e2e8e5] bg-white px-4 text-sm font-semibold text-ink hover:border-forest/40">
+          <Link href="/admin/report" className="inline-flex h-11 items-center gap-2 rounded-xl border border-sage-200 bg-white px-4 text-sm font-semibold text-ink hover:border-forest/40">
             Create report
           </Link>
           <Link href="/admin/openings" className={buttonPrimary}>
@@ -180,7 +180,7 @@ async function AdminPanel({ searchParams }: { searchParams: Promise<Search> }) {
           value={stats.month.visits}
           icon={<EyeIcon className="size-[18px]" />}
           tone="blue"
-          chart={<Sparkline values={dailyVisits} tone="#2856c5" />}
+          chart={<Sparkline values={dailyVisits} tone="var(--color-blue-700)" />}
           footer={<Delta now={stats.month.visits} before={stats.lastMonth.visits} suffix="vs last month" />}
         />
         <Kpi
@@ -196,7 +196,7 @@ async function AdminPanel({ searchParams }: { searchParams: Promise<Search> }) {
           icon={<BriefcaseIcon className="size-[18px]" />}
           tone="violet"
           footer={
-            <span className="text-xs text-[#6b7772]">
+            <span className="text-xs text-sage-600">
               <span className="font-bold text-ink">{newCount}</span> not reviewed · {sources.length} sources
             </span>
           }
@@ -211,11 +211,11 @@ async function AdminPanel({ searchParams }: { searchParams: Promise<Search> }) {
             action={
               <div className="flex gap-6 text-right">
                 <div>
-                  <p className="text-[11px] font-semibold text-[#7b8782] uppercase">Today</p>
+                  <p className="text-[11px] font-semibold text-sage-500 uppercase">Today</p>
                   <p className="text-lg font-extrabold tabular-nums">{stats.today.people}</p>
                 </div>
                 <div>
-                  <p className="text-[11px] font-semibold text-[#7b8782] uppercase">All time</p>
+                  <p className="text-[11px] font-semibold text-sage-500 uppercase">All time</p>
                   <p className="text-lg font-extrabold tabular-nums">{stats.all.people.toLocaleString("en-GB")}</p>
                 </div>
               </div>
@@ -252,13 +252,13 @@ async function AdminPanel({ searchParams }: { searchParams: Promise<Search> }) {
         <Card className="flex flex-col">
           <CardHeader title="System health" description="Collection and email at a glance." />
           <ul className="grid grid-cols-1 gap-3 px-5 pt-5 pb-6 sm:px-6">
-            <li className="flex min-w-0 items-center gap-3 rounded-2xl bg-[#f6f9f7] p-3.5">
-              <span className="inline-flex size-10 items-center justify-center rounded-xl bg-white text-forest shadow-sm">
+            <li className="flex min-w-0 items-center gap-3 rounded-2xl bg-sage-50 p-3.5">
+              <span className="inline-flex size-10 items-center justify-center rounded-xl bg-white text-forest">
                 <RefreshIcon className="size-5" />
               </span>
               <span className="min-w-0 flex-1">
                 <span className="block text-sm font-semibold text-ink">Last collection</span>
-                <span className="block truncate text-xs text-[#6b7772]">
+                <span className="block truncate text-xs text-sage-600">
                   {latest ? `${formatPosted(latest.startedAt)} · ${latest.jobsSeen} seen · ${latest.jobsNew} new` : "No crawl yet"}
                 </span>
               </span>
@@ -270,25 +270,25 @@ async function AdminPanel({ searchParams }: { searchParams: Promise<Search> }) {
                 </StatusPill>
               ) : null}
             </li>
-            <li className="flex min-w-0 items-center gap-3 rounded-2xl bg-[#f6f9f7] p-3.5">
-              <span className="inline-flex size-10 items-center justify-center rounded-xl bg-white text-forest shadow-sm">
+            <li className="flex min-w-0 items-center gap-3 rounded-2xl bg-sage-50 p-3.5">
+              <span className="inline-flex size-10 items-center justify-center rounded-xl bg-white text-forest">
                 <MailIcon className="size-5" />
               </span>
               <span className="min-w-0 flex-1">
                 <span className="block text-sm font-semibold text-ink">Alert email</span>
-                <span className="block truncate text-xs text-[#6b7772]">
+                <span className="block truncate text-xs text-sage-600">
                   {mail.summary.sent} sent · {mail.summary.queued} queued · {mail.summary.failed} failed
                 </span>
               </span>
               <StatusPill tone={mailReady ? "green" : "amber"}>{mailReady ? "Ready" : "Not set up"}</StatusPill>
             </li>
-            <li className="flex min-w-0 items-center gap-3 rounded-2xl bg-[#f6f9f7] p-3.5">
-              <span className="inline-flex size-10 items-center justify-center rounded-xl bg-white text-forest shadow-sm">
+            <li className="flex min-w-0 items-center gap-3 rounded-2xl bg-sage-50 p-3.5">
+              <span className="inline-flex size-10 items-center justify-center rounded-xl bg-white text-forest">
                 <GlobeIcon className="size-5" />
               </span>
               <span className="min-w-0 flex-1">
                 <span className="block text-sm font-semibold text-ink">Career pages</span>
-                <span className="block truncate text-xs text-[#6b7772]">
+                <span className="block truncate text-xs text-sage-600">
                   {sources.length} sources · {sources.filter((source) => source.openCount > 0).length} with open roles
                 </span>
               </span>
@@ -311,15 +311,15 @@ async function AdminPanel({ searchParams }: { searchParams: Promise<Search> }) {
             <ul className="mt-3 px-2 pb-3">
               {recent.map((item) => (
                 <li key={`${item.href}-${item.day}`}>
-                  <Link href={item.href} target="_blank" className="flex items-center gap-3 rounded-xl px-3 py-2.5 hover:bg-[#f6f9f7]">
+                  <Link href={item.href} target="_blank" className="flex items-center gap-3 rounded-xl px-3 py-2.5 hover:bg-sage-50">
                     <Avatar name={item.company} />
                     <span className="min-w-0 flex-1">
                       <span className="block truncate text-sm font-semibold text-ink">{item.title}</span>
-                      <span className="block truncate text-xs text-[#6b7772]">{item.company}</span>
+                      <span className="block truncate text-xs text-sage-600">{item.company}</span>
                     </span>
                     <span className="text-right">
                       <span className="block text-sm font-bold text-ink tabular-nums">{item.views}</span>
-                      <span className="block text-xs text-[#8a9690]">{formatDay(item.day)}</span>
+                      <span className="block text-xs text-sage-400">{formatDay(item.day)}</span>
                     </span>
                   </Link>
                 </li>
@@ -351,18 +351,18 @@ async function AdminPanel({ searchParams }: { searchParams: Promise<Search> }) {
             <ul className="mt-3 px-2 pb-3">
               {fresh.slice(0, 7).map((job) => (
                 <li key={job.id}>
-                  <Link href={`/jobs/${job.publicId}`} target="_blank" className="flex items-center gap-3 rounded-xl px-3 py-2.5 hover:bg-[#f6f9f7]">
+                  <Link href={`/jobs/${job.publicId}`} target="_blank" className="flex items-center gap-3 rounded-xl px-3 py-2.5 hover:bg-sage-50">
                     <Avatar name={job.company} />
                     <span className="min-w-0 flex-1">
                       <span className="block truncate text-sm font-semibold text-ink">{job.title}</span>
-                      <span className="block truncate text-xs text-[#6b7772]">{job.company}</span>
+                      <span className="block truncate text-xs text-sage-600">{job.company}</span>
                     </span>
                     {job.isActive ? (
-                      <span className="text-xs text-[#8a9690]">{formatPosted(job.firstSeenAt)}</span>
+                      <span className="text-xs text-sage-400">{formatPosted(job.firstSeenAt)}</span>
                     ) : (
                       <StatusPill tone="gray">Unlisted</StatusPill>
                     )}
-                    <ArrowUpRightIcon className="size-4 shrink-0 text-[#9aa5a0]" />
+                    <ArrowUpRightIcon className="size-4 shrink-0 text-sage-400" />
                   </Link>
                 </li>
               ))}
@@ -371,7 +371,7 @@ async function AdminPanel({ searchParams }: { searchParams: Promise<Search> }) {
         </Card>
       </section>
 
-      <p className="flex items-center gap-2 text-xs text-[#8a9690]">
+      <p className="flex items-center gap-2 text-xs text-sage-400">
         <LockIcon className="size-3.5" />
         Visit counts, signups, mail history, and reviewed openings are kept when the site is rebuilt. A person is one browser;
         a visit is one page they open, once per day.

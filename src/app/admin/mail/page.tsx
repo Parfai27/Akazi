@@ -43,7 +43,7 @@ export default async function MailPage() {
           icon={<MailIcon className="size-[18px]" />}
           tone="blue"
           footer={
-            <span className="block h-1.5 overflow-hidden rounded-full bg-[#eef2f0]">
+            <span className="block h-1.5 overflow-hidden rounded-full bg-sage-200">
               <span className="block h-full rounded-full bg-forest" style={{ width: `${rate}%` }} />
             </span>
           }
@@ -80,18 +80,18 @@ export default async function MailPage() {
                         <Avatar name={row.name || row.email} />
                         <div className="min-w-0">
                           <p className="max-w-[14rem] truncate font-semibold text-ink">{row.name}</p>
-                          <p className="max-w-[14rem] truncate text-xs text-[#6b7772]">{row.email}</p>
+                          <p className="max-w-[14rem] truncate text-xs text-sage-600">{row.email}</p>
                         </div>
                       </div>
                     </td>
-                    <td className={`${td} max-w-[20rem] text-[13px] text-[#4b5753]`}>{row.title}</td>
+                    <td className={`${td} max-w-[20rem] text-[13px] text-sage-700`}>{row.title}</td>
                     <td className={td}>
                       <StatusPill tone={TONES[row.status as keyof typeof TONES] ?? "gray"}>
                         {row.status.charAt(0).toUpperCase() + row.status.slice(1)}
                       </StatusPill>
-                      {row.detail ? <p className="mt-1 max-w-[16rem] text-xs text-[#8a9690]">{row.detail}</p> : null}
+                      {row.detail ? <p className="mt-1 max-w-[16rem] text-xs text-sage-400">{row.detail}</p> : null}
                     </td>
-                    <td className={`${td} whitespace-nowrap text-[#6b7772]`}>{formatPosted(row.createdAt)}</td>
+                    <td className={`${td} whitespace-nowrap text-sage-600`}>{formatPosted(row.createdAt)}</td>
                   </tr>
                 ))}
               </tbody>

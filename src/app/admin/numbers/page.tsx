@@ -39,13 +39,13 @@ function Stat({
   delta?: ReactNode;
 }) {
   return (
-    <div className="flex min-w-0 flex-col rounded-2xl border border-[#eef2f0] bg-[#fbfcfb] p-4">
-      <p className="text-[13px] font-semibold text-[#5f6b66]">{label}</p>
+    <div className="flex min-w-0 flex-col rounded-2xl border border-sage-200 bg-sage-50 p-4">
+      <p className="text-[13px] font-semibold text-sage-600">{label}</p>
       <p className="mt-2 text-[30px] leading-none font-extrabold tracking-[-0.03em] text-ink">
         <CountUp value={value} suffix={suffix} />
       </p>
       {delta ? <div className="mt-2.5">{delta}</div> : null}
-      {note ? <p className="mt-2 text-xs leading-5 text-[#7b8782]">{note}</p> : null}
+      {note ? <p className="mt-2 text-xs leading-5 text-sage-500">{note}</p> : null}
     </div>
   );
 }
@@ -54,7 +54,7 @@ function Group({ icon, title, children }: { icon: ReactNode; title: string; chil
   return (
     <Card className="p-5 sm:p-6">
       <h2 className="flex items-center gap-2.5 text-base font-bold text-ink">
-        <span className="inline-flex size-8 items-center justify-center rounded-xl bg-[#e5f5ee] text-forest">{icon}</span>
+        <span className="inline-flex size-8 items-center justify-center rounded-xl bg-mint-100 text-forest">{icon}</span>
         {title}
       </h2>
       <div className="mt-5 grid grid-cols-2 gap-3 lg:grid-cols-4">{children}</div>
@@ -92,17 +92,17 @@ export default async function NumbersPage() {
         description="Every count Akazi keeps, in one place. A person is one browser; a visit is one page they open, counted once per page each day, in Rwanda time."
       />
 
-      <section className="relative overflow-hidden rounded-[24px] bg-[#0d221c] p-6 text-white sm:p-8" aria-labelledby="all-time-title">
+      <section className="relative overflow-hidden rounded-2xl bg-night-950 p-6 text-white sm:p-8" aria-labelledby="all-time-title">
         <div className="absolute inset-0 bg-[radial-gradient(70%_80%_at_0%_0%,rgba(95,191,153,0.3),transparent_60%),radial-gradient(50%_70%_at_100%_100%,rgba(245,185,66,0.18),transparent_60%)]" />
         <div className="relative grid gap-8 lg:grid-cols-[minmax(0,1fr)_minmax(0,22rem)] lg:items-end">
           <div className="min-w-0">
-            <p id="all-time-title" className="text-xs font-semibold tracking-[0.16em] text-[#8fb5a6] uppercase">
+            <p id="all-time-title" className="text-xs font-semibold tracking-[0.16em] text-night-300 uppercase">
               Total visits, all time
             </p>
             <p className="mt-3 text-[56px] leading-none font-extrabold tracking-[-0.04em] sm:text-[80px]">
               <CountUp value={allVisits} />
             </p>
-            <p className="mt-4 text-sm leading-6 text-[#c3d6ce]">
+            <p className="mt-4 text-sm leading-6 text-night-100">
               From <span className="font-bold text-white tabular-nums">{stats.all.people.toLocaleString("en-GB")}</span> people
               {records.firstDay ? (
                 <>
@@ -115,7 +115,7 @@ export default async function NumbersPage() {
           </div>
           <div className="rounded-2xl border border-white/10 bg-white/[0.06] p-5">
             <div className="flex items-baseline justify-between gap-3">
-              <p className="text-sm font-semibold text-[#c3d6ce]">Next milestone</p>
+              <p className="text-sm font-semibold text-night-100">Next milestone</p>
               <p className="text-lg font-extrabold tabular-nums">{next.toLocaleString("en-GB")}</p>
             </div>
             <div
@@ -126,9 +126,9 @@ export default async function NumbersPage() {
               aria-valuemax={100}
               aria-valuenow={progress}
             >
-              <div className="h-full rounded-full bg-gradient-to-r from-[#5fbf99] to-[#f5b942]" style={{ width: `${Math.max(progress, 2)}%` }} />
+              <div className="h-full rounded-full bg-gradient-to-r from-mint-400 to-amber-400" style={{ width: `${Math.max(progress, 2)}%` }} />
             </div>
-            <p className="mt-2.5 text-xs text-[#a9c3b9]">
+            <p className="mt-2.5 text-xs text-night-200">
               {next > allVisits ? (
                 <>
                   <span className="font-bold text-white tabular-nums">{(next - allVisits).toLocaleString("en-GB")}</span> visits to go ·{" "}
@@ -193,7 +193,7 @@ export default async function NumbersPage() {
 
       <Card className="p-5 sm:p-6">
         <h2 className="flex items-center gap-2.5 text-base font-bold text-ink">
-          <span className="inline-flex size-8 items-center justify-center rounded-xl bg-[#e5f5ee] text-forest">
+          <span className="inline-flex size-8 items-center justify-center rounded-xl bg-mint-100 text-forest">
             <CalendarIcon className="size-[18px]" />
           </span>
           Visits by day, last 14 days
@@ -201,13 +201,13 @@ export default async function NumbersPage() {
         <ol className="mt-5 grid grid-cols-7 gap-2 sm:gap-3">
           {stats.days.map((day, index) => {
             const level = day.visits === 0 ? 0 : Math.ceil((day.visits / maxDay) * 4);
-            const tones = ["bg-[#f3f6f4] text-[#9aa5a0]", "bg-[#e5f5ee] text-[#137a52]", "bg-[#bfe6d4] text-[#0f5e41]", "bg-[#5fbf99] text-white", "bg-forest text-white"];
+            const tones = ["bg-sage-100 text-sage-400", "bg-mint-100 text-mint-700", "bg-mint-200 text-mint-800", "bg-mint-400 text-white", "bg-forest text-white"];
             const isToday = index === stats.days.length - 1;
             return (
               <li
                 key={day.label}
-                className={`flex aspect-square min-w-0 flex-col items-center justify-center rounded-xl sm:rounded-2xl ${tones[level]} ${
-                  isToday ? "ring-2 ring-[#f5b942] ring-offset-2" : ""
+                className={`flex aspect-square min-w-0 flex-col items-center justify-center rounded-xl  ${tones[level]} ${
+                  isToday ? "outline-2 outline-offset-2 outline-amber-400" : ""
                 }`}
                 title={`${day.label}: ${day.visits} visits, ${day.people} people`}
               >
@@ -217,13 +217,13 @@ export default async function NumbersPage() {
             );
           })}
         </ol>
-        <p className="mt-3 flex items-center gap-2 text-xs text-[#7b8782]">
+        <p className="mt-3 flex items-center gap-2 text-xs text-sage-500">
           <EyeIcon className="size-3.5" />
           Darker squares had more visits. Hover a square for people that day.
         </p>
       </Card>
 
-      <p className="flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-[#8a9690]">
+      <p className="flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-sage-400">
         <span className="inline-flex items-center gap-1.5">
           <GlobeIcon className="size-3.5" />
           {sources.length} career pages read

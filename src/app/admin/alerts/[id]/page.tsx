@@ -33,7 +33,7 @@ export default async function SignupCvPage({ params }: { params: Promise<{ id: s
           <Avatar name={person.name || person.email} size="lg" />
           <div className="min-w-0 flex-1">
             <h1 className="text-2xl font-extrabold tracking-[-0.02em] break-words text-ink">{person.name}</h1>
-            <p className="mt-1 text-sm text-[#6b7772]">Signed up {formatPosted(person.createdAt)}</p>
+            <p className="mt-1 text-sm text-sage-600">Signed up {formatPosted(person.createdAt)}</p>
           </div>
           <div className="flex flex-wrap gap-2">
             <a href={`mailto:${person.email}`} className={buttonQuiet}>
@@ -48,9 +48,9 @@ export default async function SignupCvPage({ params }: { params: Promise<{ id: s
             ) : null}
           </div>
         </div>
-        <dl className="mt-6 grid gap-4 border-t border-[#eef2f0] pt-5 text-sm sm:grid-cols-3">
+        <dl className="mt-6 grid gap-4 border-t border-sage-200 pt-5 text-sm sm:grid-cols-3">
           <div className="min-w-0">
-            <dt className="text-xs font-semibold tracking-[0.08em] text-[#7b8782] uppercase">Email</dt>
+            <dt className="text-xs font-semibold tracking-[0.08em] text-sage-500 uppercase">Email</dt>
             <dd className="mt-1 truncate font-medium">
               <a href={`mailto:${person.email}`} className="text-forest underline-offset-4 hover:underline">
                 {person.email}
@@ -58,11 +58,11 @@ export default async function SignupCvPage({ params }: { params: Promise<{ id: s
             </dd>
           </div>
           <div className="min-w-0">
-            <dt className="text-xs font-semibold tracking-[0.08em] text-[#7b8782] uppercase">Studies</dt>
+            <dt className="text-xs font-semibold tracking-[0.08em] text-sage-500 uppercase">Studies</dt>
             <dd className="mt-1 font-medium break-words text-ink">{person.studies || "Not given"}</dd>
           </div>
           <div>
-            <dt className="text-xs font-semibold tracking-[0.08em] text-[#7b8782] uppercase">CV</dt>
+            <dt className="text-xs font-semibold tracking-[0.08em] text-sage-500 uppercase">CV</dt>
             <dd className="mt-1">
               {person.hasFile ? (
                 <StatusPill tone="green">{person.cvName || "File attached"}</StatusPill>
@@ -83,10 +83,10 @@ export default async function SignupCvPage({ params }: { params: Promise<{ id: s
             <iframe
               title={`${person.name} CV`}
               src={`/admin/alerts/${person.id}/cv?view=1`}
-              className="h-[75vh] w-full rounded-2xl border border-[#e6ece9] bg-[#f6f9f7]"
+              className="h-[75vh] w-full rounded-2xl border border-sage-200 bg-sage-50"
             />
           ) : person.cvText ? (
-            <pre className="overflow-x-auto rounded-2xl bg-[#f6f9f7] p-5 font-sans text-sm leading-7 whitespace-pre-wrap text-ink">{person.cvText}</pre>
+            <pre className="overflow-x-auto rounded-2xl bg-sage-50 p-5 font-sans text-sm leading-7 whitespace-pre-wrap text-ink">{person.cvText}</pre>
           ) : (
             <EmptyState icon={<FileIcon className="size-6" />} title="No CV submitted">
               This person signed up with their studies only.
