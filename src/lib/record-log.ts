@@ -534,6 +534,17 @@ export async function countRoleViewers(publicId: string, job?: { sourceId: strin
   return Math.max(kept ?? 0, Number(local?.total ?? 0));
 }
 
+/** Jobs already emailed to this person, from the kept copy that survives deploys. Null when it cannot be read. */
+export async function keptSentFor(email: string): Promise<string[] | null> {
+  if (!hookReady()) return null;
+  try {
+    const person = (await loadBundle()).subscribers.find((row) => row.email.toLowerCase() === email.toLowerCase());
+    return person?.sent ?? [];
+  } catch {
+    return null;
+  }
+}
+
 export async function loadKeptMail(): Promise<KeptMail[] | null> {
   if (!hookReady()) return null;
   try {

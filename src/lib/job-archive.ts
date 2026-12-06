@@ -130,10 +130,12 @@ export async function syncJobArchive(readSources: Set<string>): Promise<string |
   let read = await readArchive();
   let firstSave = false;
   if (!read) {
-    // The store answers with an error for a list it has never held. Only when the marker says no history was
-    // ever saved is it safe to start one; otherwise a failed read must not overwrite what is there.
-    const seen = await readBucket("seen", 25_000);
-    if (!seen.ok || seen.rows.some((row) => row.key === STARTED_KEY)) {
+    // The store answers with an error for a list it has never held. The signup list always exists, so when it
+    // reads but the history does not, and no marker says a history was saved, this is the first save. A
+    // marker, or a store that cannot be read at all, means a failed read that must not overwrite anything.
+    const [signups, seen] = await Promise.all([readBucket("subscriber", 25_000), readBucket("seen", 25_000)]);
+    const started = seen.ok && seen.rows.some((row) => row.key === STARTED_KEY);
+    if (!signups.ok || started) {
       return "History: the record store could not be read, so nothing was changed.";
     }
     read = { jobs: new Map(), payloads: new Map() };

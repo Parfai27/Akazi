@@ -4,7 +4,7 @@ import { db } from "../db";
 import { jobs, notifications, subscribers, type JobRecord, type SubscriberRecord } from "../db/schema";
 import { matchesProfile } from "./match";
 import { deadlineOpen } from "./organize";
-import { rememberMail, rememberSubscriber } from "./record-log";
+import { keptSentFor, rememberMail, rememberSubscriber } from "./record-log";
 import { deadlineLabel } from "./url";
 
 export type AlertResult = {
@@ -214,10 +214,11 @@ async function rememberAlerted(person: SubscriberRecord) {
     .innerJoin(jobs, eq(jobs.id, notifications.jobId))
     .where(and(eq(notifications.subscriberId, person.id), eq(notifications.status, "sent")))
     .all();
-  await rememberSubscriber({
-    ...person,
-    sent: rows.map((row) => `${row.sourceId}\t${row.externalId}`),
-  });
+  // The local database only holds the roles found in this run, so the kept list is merged in rather than
+  // replaced; otherwise roles from a page that failed to load would drop off and be emailed again later.
+  const kept = (await keptSentFor(person.email)) ?? [];
+  const sent = new Set([...rows.map((row) => `${row.sourceId}\t${row.externalId}`), ...kept]);
+  await rememberSubscriber({ ...person, sent: [...sent] });
 }
 
 function unseenMatches(person: SubscriberRecord, candidates: JobRecord[]) {
