@@ -95,7 +95,7 @@ export default async function ReportPage({ searchParams }: { searchParams: Promi
             </div>
           </form>
           {result && !result.ok ? (
-            <p className="mt-4 rounded-xl bg-[#fdecea] px-3 py-2 text-sm font-medium text-[#b42318]" role="alert">
+            <p className="mt-4 rounded-xl bg-red-50 px-3 py-2 text-sm font-medium text-red-700" role="alert">
               {result.error}
             </p>
           ) : null}
@@ -116,7 +116,7 @@ export default async function ReportPage({ searchParams }: { searchParams: Promi
       </div>
 
       {result?.ok ? (
-        <article className="mx-auto mt-6 max-w-4xl rounded-[20px] border border-[#e6ece9] bg-card px-5 py-6 text-ink shadow-[0_8px_24px_rgba(30,107,88,0.06)] print:mt-0 print:max-w-none print:shadow-none">
+        <article className="mx-auto mt-6 max-w-4xl rounded-2xl border border-sage-200 bg-card px-5 py-6 text-ink print:mt-0 print:max-w-none">
           <header className="grid items-start gap-4 border-b-2 border-forest pb-4 sm:grid-cols-[auto_1fr] sm:gap-6">
             <Logo />
             <div className="text-center">

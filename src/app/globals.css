@@ -31,6 +31,30 @@
   --color-amber: var(--amber);
   --font-sans: var(--font-outfit);
   --font-serif: var(--font-outfit);
+
+  /* Staff console: green-grey neutrals, the brand mint scale, and the dark sidebar. */
+  --color-sage-50: #f7f9f8;
+  --color-sage-100: #f2f5f3;
+  --color-sage-200: #e4eae7;
+  --color-sage-300: #d3dcd8;
+  --color-sage-400: #8f9b96;
+  --color-sage-500: #78847f;
+  --color-sage-600: #5b6762;
+  --color-sage-700: #46524d;
+  --color-mint-50: #eef6f2;
+  --color-mint-100: #e3f3ec;
+  --color-mint-200: #bfe6d4;
+  --color-mint-300: #9fd8c0;
+  --color-mint-400: #5fbf99;
+  --color-mint-500: #46a582;
+  --color-mint-700: #137a52;
+  --color-mint-800: #0f5e41;
+  --color-night-950: #0d221c;
+  --color-night-900: #0f2a22;
+  --color-night-400: #6f8f83;
+  --color-night-300: #8fb5a6;
+  --color-night-200: #a9c3b9;
+  --color-night-100: #c3d6ce;
 }
 
 body {

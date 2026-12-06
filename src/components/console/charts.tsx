@@ -2,10 +2,10 @@
 
 import { useId, useState } from "react";
 
-const GREEN = "#1e6b58";
-const MINT = "#5fbf99";
-const GRID = "#eef2f0";
-const AXIS = "#8a9690";
+const GREEN = "var(--color-forest)";
+const MINT = "var(--color-mint-400)";
+const GRID = "var(--color-sage-200)";
+const AXIS = "var(--color-sage-400)";
 
 /** A smooth path through the points (monotone-ish Catmull-Rom). */
 function smooth(points: [number, number][]) {
@@ -117,32 +117,32 @@ export function AreaChart({
         <path d={`${smooth(a)} L${x(points.length - 1)},${y(0)} L${x(0)},${y(0)} Z`} fill={`url(#a${id})`} />
         <path d={smooth(a)} fill="none" stroke={GREEN} strokeWidth="2.5" strokeLinecap="round" />
         {points.map((p, i) => (
-          <text key={`${p.label}-${i}`} x={x(i)} y={h - 8} textAnchor="middle" fontSize="11" fill={hover === i ? "#171a21" : AXIS}>
+          <text key={`${p.label}-${i}`} x={x(i)} y={h - 8} textAnchor="middle" fontSize="11" fill={hover === i ? "var(--color-ink)" : AXIS}>
             {p.label}
           </text>
         ))}
         {hover !== null ? (
           <g>
-            <line x1={x(hover)} x2={x(hover)} y1={top} y2={top + plotH} stroke="#cfd9d4" strokeDasharray="3 3" />
-            <circle cx={x(hover)} cy={y(points[hover].b)} r="5" fill="#fff" stroke={MINT} strokeWidth="2.5" />
-            <circle cx={x(hover)} cy={y(points[hover].a)} r="5" fill="#fff" stroke={GREEN} strokeWidth="2.5" />
+            <line x1={x(hover)} x2={x(hover)} y1={top} y2={top + plotH} stroke="var(--color-sage-300)" strokeDasharray="3 3" />
+            <circle cx={x(hover)} cy={y(points[hover].b)} r="5" fill="var(--color-card)" stroke={MINT} strokeWidth="2.5" />
+            <circle cx={x(hover)} cy={y(points[hover].a)} r="5" fill="var(--color-card)" stroke={GREEN} strokeWidth="2.5" />
           </g>
         ) : null}
       </svg>
       {active && hover !== null ? (
         <div
-          className="pointer-events-none absolute top-2 z-10 min-w-36 -translate-x-1/2 rounded-xl border border-[#e6ece9] bg-white/95 px-3 py-2 text-xs shadow-[0_12px_32px_-12px_rgba(16,24,20,0.35)] backdrop-blur"
+          className="pointer-events-none absolute top-2 z-10 min-w-36 -translate-x-1/2 rounded-xl border border-sage-200 bg-white/95 px-3 py-2 text-xs backdrop-blur"
           style={{ left: `clamp(4.5rem, ${(x(hover) / w) * 100}%, calc(100% - 4.5rem))` }}
         >
           <p className="font-bold text-ink">{active.label}</p>
-          <p className="mt-1 flex items-center justify-between gap-4 text-[#5f6b66]">
+          <p className="mt-1 flex items-center justify-between gap-4 text-sage-600">
             <span className="inline-flex items-center gap-1.5">
               <span className="size-2 rounded-full" style={{ background: GREEN }} />
               {series.a}
             </span>
             <span className="font-bold text-ink tabular-nums">{active.a}</span>
           </p>
-          <p className="mt-0.5 flex items-center justify-between gap-4 text-[#5f6b66]">
+          <p className="mt-0.5 flex items-center justify-between gap-4 text-sage-600">
             <span className="inline-flex items-center gap-1.5">
               <span className="size-2 rounded-full" style={{ background: MINT }} />
               {series.b}
@@ -151,7 +151,7 @@ export function AreaChart({
           </p>
         </div>
       ) : null}
-      <div className="mt-2 flex flex-wrap gap-4 text-xs font-semibold text-[#5f6b66]">
+      <div className="mt-2 flex flex-wrap gap-4 text-xs font-semibold text-sage-600">
         <span className="inline-flex items-center gap-2">
           <span className="h-1 w-4 rounded-full" style={{ background: GREEN }} />
           {series.a}
@@ -172,7 +172,14 @@ export function AreaChart({
   );
 }
 
-const DONUT_COLORS = ["#1e6b58", "#5fbf99", "#f5b942", "#7c9cf5", "#c08bf0", "#c7d3ce"];
+const DONUT_COLORS = [
+  "var(--color-forest)",
+  "var(--color-mint-400)",
+  "var(--color-amber-400)",
+  "var(--color-blue-400)",
+  "var(--color-violet-400)",
+  "var(--color-sage-300)",
+];
 
 export function Donut({ rows, centerLabel }: { rows: { label: string; value: number }[]; centerLabel: string }) {
   const total = rows.reduce((sum, row) => sum + row.value, 0);
@@ -184,7 +191,7 @@ export function Donut({ rows, centerLabel }: { rows: { label: string; value: num
     <div className="flex flex-col items-center gap-6">
       <div className="relative size-40 shrink-0">
         <svg viewBox="0 0 160 160" className="size-40 -rotate-90" role="img" aria-label={`${centerLabel}: ${total}`}>
-          <circle cx="80" cy="80" r={radius} fill="none" stroke="#f1f4f2" strokeWidth={stroke} />
+          <circle cx="80" cy="80" r={radius} fill="none" stroke="var(--color-sage-100)" strokeWidth={stroke} />
           {total > 0
             ? rows.map((row, index) => {
                 const length = (row.value / total) * circumference;
@@ -210,7 +217,7 @@ export function Donut({ rows, centerLabel }: { rows: { label: string; value: num
         </svg>
         <div className="absolute inset-0 flex flex-col items-center justify-center">
           <span className="text-2xl font-extrabold tracking-tight text-ink tabular-nums">{total}</span>
-          <span className="text-[11px] font-semibold text-[#7b8782]">{centerLabel}</span>
+          <span className="text-[11px] font-semibold text-sage-500">{centerLabel}</span>
         </div>
       </div>
       <ul className="grid w-full min-w-0 gap-2.5">
@@ -219,7 +226,7 @@ export function Donut({ rows, centerLabel }: { rows: { label: string; value: num
             <span className="size-2.5 shrink-0 rounded-full" style={{ background: DONUT_COLORS[index % DONUT_COLORS.length] }} />
             <span className="min-w-0 flex-1 truncate font-medium text-ink">{row.label}</span>
             <span className="font-bold tabular-nums text-ink">{row.value}</span>
-            <span className="w-10 text-right text-xs text-[#7b8782] tabular-nums">
+            <span className="w-10 text-right text-xs text-sage-500 tabular-nums">
               {total === 0 ? "0%" : `${Math.round((row.value / total) * 100)}%`}
             </span>
           </li>
@@ -246,13 +253,13 @@ export function Bars({ points, label }: { points: { label: string; value: number
               onPointerLeave={() => setHover(null)}
             >
               {hover === index ? (
-                <span className="absolute -top-1 z-10 -translate-y-full rounded-lg bg-ink px-2 py-1 text-xs font-bold whitespace-nowrap text-white tabular-nums">
+                <span className="absolute -top-1 z-10 -translate-y-full rounded-xl bg-ink px-2 py-1 text-xs font-bold whitespace-nowrap text-white tabular-nums">
                   {point.value}
                 </span>
               ) : null}
-              <div className="flex h-full w-full max-w-10 items-end rounded-t-lg bg-[#f3f6f4]">
+              <div className="flex h-full w-full max-w-10 items-end rounded-t-xl bg-sage-100">
                 <div
-                  className={`w-full rounded-t-lg ${last ? "bg-forest" : hover === index ? "bg-[#4aa784]" : "bg-[#9fd8c0]"}`}
+                  className={`w-full rounded-t-xl ${last ? "bg-forest" : hover === index ? "bg-mint-500" : "bg-mint-300"}`}
                   style={{ height: `${Math.max(pct, point.value ? 4 : 0)}%` }}
                 />
               </div>
@@ -262,7 +269,7 @@ export function Bars({ points, label }: { points: { label: string; value: number
       </div>
       <div className="mt-2 flex gap-2 sm:gap-3">
         {points.map((point, index) => (
-          <span key={`${point.label}-l-${index}`} className="min-w-0 flex-1 truncate text-center text-[11px] text-[#7b8782]">
+          <span key={`${point.label}-l-${index}`} className="min-w-0 flex-1 truncate text-center text-[11px] text-sage-500">
             {point.label}
           </span>
         ))}

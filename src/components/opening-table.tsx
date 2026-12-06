@@ -51,7 +51,7 @@ export function OpeningTable({ rows, initialQuery = "" }: { rows: OpeningRow[]; 
 
   return (
     <Card>
-      <div className="flex flex-wrap items-center gap-1 border-b border-[#eef2f0] px-3 pt-3 sm:px-4" role="tablist" aria-label="Filter by status">
+      <div className="flex flex-wrap items-center gap-1 border-b border-sage-200 px-3 pt-3 sm:px-4" role="tablist" aria-label="Filter by status">
         {STATUSES.map((item) => {
           const active = status === item.id;
           return (
@@ -65,13 +65,13 @@ export function OpeningTable({ rows, initialQuery = "" }: { rows: OpeningRow[]; 
                 setPage(0);
               }}
               className={`relative -mb-px inline-flex h-11 items-center gap-2 border-b-2 px-3 text-sm font-semibold ${
-                active ? "border-forest text-ink" : "border-transparent text-[#6b7772] hover:text-ink"
+                active ? "border-forest text-ink" : "border-transparent text-sage-600 hover:text-ink"
               }`}
             >
               {item.label}
               <span
                 className={`rounded-full px-1.5 py-0.5 text-[11px] font-bold tabular-nums ${
-                  active ? "bg-[#e5f5ee] text-forest" : "bg-[#f1f4f2] text-[#6b7772]"
+                  active ? "bg-mint-100 text-forest" : "bg-sage-100 text-sage-600"
                 }`}
               >
                 {counts[item.id]}
@@ -84,7 +84,7 @@ export function OpeningTable({ rows, initialQuery = "" }: { rows: OpeningRow[]; 
       <div className="flex flex-wrap items-center gap-3 px-4 py-4 sm:px-6">
         <label className="relative block min-w-0 flex-1 sm:max-w-sm">
           <span className="sr-only">Search roles</span>
-          <SearchIcon className="pointer-events-none absolute top-1/2 left-3.5 size-4 -translate-y-1/2 text-[#8a9690]" />
+          <SearchIcon className="pointer-events-none absolute top-1/2 left-3.5 size-4 -translate-y-1/2 text-sage-400" />
           <input
             value={query}
             onChange={(event) => {
@@ -151,23 +151,23 @@ export function OpeningTable({ rows, initialQuery = "" }: { rows: OpeningRow[]; 
                       <Avatar name={row.company} />
                       <div className="min-w-0">
                         <p className="max-w-[22rem] truncate font-semibold text-ink">{row.title}</p>
-                        <p className="max-w-[22rem] truncate text-xs text-[#6b7772]">{row.company}</p>
+                        <p className="max-w-[22rem] truncate text-xs text-sage-600">{row.company}</p>
                       </div>
                     </div>
                   </td>
                   <td className={td}>
-                    <span className="rounded-lg bg-[#f1f4f2] px-2 py-1 text-xs font-semibold text-[#4b5753]">{row.role}</span>
+                    <span className="rounded-xl bg-sage-100 px-2 py-1 text-xs font-semibold text-sage-700">{row.role}</span>
                   </td>
                   <td className={td}>
                     <div className="flex items-center gap-2.5">
                       <span className="w-8 font-bold text-ink tabular-nums">{row.views}</span>
-                      <span className="hidden h-1.5 w-16 overflow-hidden rounded-full bg-[#eef2f0] sm:block">
-                        <span className="block h-full rounded-full bg-[#5fbf99]" style={{ width: `${(row.views / maxViews) * 100}%` }} />
+                      <span className="hidden h-1.5 w-16 overflow-hidden rounded-full bg-sage-200 sm:block">
+                        <span className="block h-full rounded-full bg-mint-400" style={{ width: `${(row.views / maxViews) * 100}%` }} />
                       </span>
                     </div>
                   </td>
-                  <td className={`${td} whitespace-nowrap ${soon ? "font-semibold text-[#a15c07]" : "text-[#6b7772]"}`}>
-                    {row.deadline ? deadlineLabel(row.deadline).replace(/^Deadline /, "") : <span className="text-[#9aa5a0]">No deadline</span>}
+                  <td className={`${td} whitespace-nowrap ${soon ? "font-semibold text-amber-700" : "text-sage-600"}`}>
+                    {row.deadline ? deadlineLabel(row.deadline).replace(/^Deadline /, "") : <span className="text-sage-400">No deadline</span>}
                   </td>
                   <td className={td}>
                     <div className="flex gap-1.5">
@@ -183,7 +183,7 @@ export function OpeningTable({ rows, initialQuery = "" }: { rows: OpeningRow[]; 
                       target="_blank"
                       rel="noopener noreferrer"
                       aria-label={`Open ${row.title} on the site`}
-                      className="inline-flex size-8 items-center justify-center rounded-lg text-[#8a9690] hover:bg-[#eef6f2] hover:text-forest"
+                      className="inline-flex size-8 items-center justify-center rounded-xl text-sage-400 hover:bg-mint-50 hover:text-forest"
                     >
                       <ArrowUpRightIcon className="size-4" />
                     </a>
@@ -195,8 +195,8 @@ export function OpeningTable({ rows, initialQuery = "" }: { rows: OpeningRow[]; 
         </DataTable>
       )}
 
-      <div className="flex flex-wrap items-center justify-between gap-3 border-t border-[#eef2f0] px-4 py-3 text-sm sm:px-6">
-        <p className="text-[#6b7772]">
+      <div className="flex flex-wrap items-center justify-between gap-3 border-t border-sage-200 px-4 py-3 text-sm sm:px-6">
+        <p className="text-sage-600">
           Showing <span className="font-semibold text-ink tabular-nums">{shown.length === 0 ? 0 : current * PAGE + 1}</span>–
           <span className="font-semibold text-ink tabular-nums">{Math.min(shown.length, (current + 1) * PAGE)}</span> of{" "}
           <span className="font-semibold text-ink tabular-nums">{shown.length}</span>, most opened first
@@ -208,7 +208,7 @@ export function OpeningTable({ rows, initialQuery = "" }: { rows: OpeningRow[]; 
               disabled={current === 0}
               onClick={() => setPage(current - 1)}
               aria-label="Previous page"
-              className="inline-flex size-9 items-center justify-center rounded-lg border border-[#e2e8e5] bg-white disabled:opacity-40"
+              className="inline-flex size-9 items-center justify-center rounded-xl border border-sage-200 bg-white disabled:opacity-40"
             >
               <ChevronIcon direction="left" className="size-4" />
             </button>
@@ -220,7 +220,7 @@ export function OpeningTable({ rows, initialQuery = "" }: { rows: OpeningRow[]; 
               disabled={current >= pages - 1}
               onClick={() => setPage(current + 1)}
               aria-label="Next page"
-              className="inline-flex size-9 items-center justify-center rounded-lg border border-[#e2e8e5] bg-white disabled:opacity-40"
+              className="inline-flex size-9 items-center justify-center rounded-xl border border-sage-200 bg-white disabled:opacity-40"
             >
               <ChevronIcon className="size-4" />
             </button>

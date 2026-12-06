@@ -66,21 +66,21 @@ export default async function SourcesPage() {
                         >
                           <Avatar name={source.name} />
                           <span className="max-w-[16rem] truncate font-semibold text-ink group-hover:text-forest">{source.name}</span>
-                          <ArrowUpRightIcon className="size-3.5 shrink-0 text-[#9aa5a0] group-hover:text-forest" />
+                          <ArrowUpRightIcon className="size-3.5 shrink-0 text-sage-400 group-hover:text-forest" />
                         </a>
                       </td>
                       <td className={td}>
-                        <span className="rounded-lg bg-[#f1f4f2] px-2 py-1 text-xs font-semibold capitalize text-[#4b5753]">{source.type}</span>
+                        <span className="rounded-xl bg-sage-100 px-2 py-1 text-xs font-semibold capitalize text-sage-700">{source.type}</span>
                       </td>
                       <td className={td}>
                         <div className="flex items-center gap-2.5">
                           <span className="w-8 font-bold text-ink tabular-nums">{source.openCount}</span>
-                          <span className="h-1.5 w-20 overflow-hidden rounded-full bg-[#eef2f0]">
+                          <span className="h-1.5 w-20 overflow-hidden rounded-full bg-sage-200">
                             <span className="block h-full rounded-full bg-forest" style={{ width: `${(source.openCount / maxOpen) * 100}%` }} />
                           </span>
                         </div>
                       </td>
-                      <td className={`${td} text-[#6b7772] tabular-nums`}>{source.totalCount}</td>
+                      <td className={`${td} text-sage-600 tabular-nums`}>{source.totalCount}</td>
                     </tr>
                   ))}
                 </tbody>
@@ -97,16 +97,16 @@ export default async function SourcesPage() {
             <ol className="mt-4 grid gap-0 px-5 pb-5 sm:px-6">
               {runs.map((run, index) => (
                 <li key={run.id} className="relative flex gap-3 pb-5 last:pb-0">
-                  {index < runs.length - 1 ? <span className="absolute top-6 bottom-0 left-[7px] w-px bg-[#e6ece9]" aria-hidden="true" /> : null}
+                  {index < runs.length - 1 ? <span className="absolute top-6 bottom-0 left-[7px] w-px bg-sage-200" aria-hidden="true" /> : null}
                   <span
-                    className={`relative mt-1 size-[15px] shrink-0 rounded-full border-[3px] border-white ring-1 ${
+                    className={`relative mt-1 size-3.5 shrink-0 rounded-full border-[3px] ${
                       run.status === "ok"
-                        ? "bg-[#16a34a] ring-[#bbe5cc]"
+                        ? "border-emerald-200 bg-green-600"
                         : run.status === "error"
-                          ? "bg-[#ef4444] ring-[#f6c6c1]"
+                          ? "border-red-200 bg-red-500"
                           : run.status === "running"
-                            ? "bg-[#3b82f6] ring-[#c7dafc]"
-                            : "bg-[#f59e0b] ring-[#f8deb0]"
+                            ? "border-blue-200 bg-blue-500"
+                            : "border-amber-200 bg-amber-500"
                     }`}
                   />
                   <div className="min-w-0 flex-1">
@@ -116,7 +116,7 @@ export default async function SourcesPage() {
                         {RUN_LABEL[run.status as keyof typeof RUN_LABEL] ?? run.status}
                       </StatusPill>
                     </div>
-                    <p className="mt-0.5 text-xs text-[#6b7772]">
+                    <p className="mt-0.5 text-xs text-sage-600">
                       {run.sourcesChecked} pages · {run.jobsSeen} seen · {run.jobsNew} new
                     </p>
                   </div>
@@ -130,7 +130,7 @@ export default async function SourcesPage() {
       {latest?.notes ? (
         <Card>
           <CardHeader title="Notes from the last collection" description="Pages that could not be read fully." />
-          <pre className="mx-5 mt-4 mb-5 overflow-x-auto rounded-2xl bg-[#f6f9f7] p-4 font-sans text-[13px] leading-6 whitespace-pre-wrap text-[#4b5753] sm:mx-6">
+          <pre className="mx-5 mt-4 mb-5 overflow-x-auto rounded-2xl bg-sage-50 p-4 font-sans text-[13px] leading-6 whitespace-pre-wrap text-sage-700 sm:mx-6">
             {latest.notes}
           </pre>
         </Card>

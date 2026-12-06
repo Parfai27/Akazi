@@ -24,7 +24,7 @@ export function AlertTable({ rows }: { rows: AlertRow[] }) {
       <div className="flex flex-wrap items-center gap-3 px-4 py-4 sm:px-6">
         <label className="relative block min-w-0 flex-1 sm:max-w-sm">
           <span className="sr-only">Search signups</span>
-          <SearchIcon className="pointer-events-none absolute top-1/2 left-3.5 size-4 -translate-y-1/2 text-[#8a9690]" />
+          <SearchIcon className="pointer-events-none absolute top-1/2 left-3.5 size-4 -translate-y-1/2 text-sage-400" />
           <input
             value={query}
             onChange={(event) => setQuery(event.target.value)}
@@ -33,7 +33,7 @@ export function AlertTable({ rows }: { rows: AlertRow[] }) {
             className={`${field} pl-10`}
           />
         </label>
-        <label className="inline-flex h-11 cursor-pointer items-center gap-2 rounded-xl border border-[#e2e8e5] bg-white px-3.5 text-sm font-semibold text-ink">
+        <label className="inline-flex h-11 cursor-pointer items-center gap-2 rounded-xl border border-sage-200 bg-white px-3.5 text-sm font-semibold text-ink">
           <input type="checkbox" checked={onlyCv} onChange={(event) => setOnlyCv(event.target.checked)} className="size-4 accent-forest" />
           With a CV
         </label>
@@ -77,12 +77,12 @@ export function AlertTable({ rows }: { rows: AlertRow[] }) {
                   </div>
                 </td>
                 <td className={td}>
-                  <p className="line-clamp-2 max-w-[18rem] text-[13px] text-[#4b5753]">{row.studies || "Not given"}</p>
+                  <p className="line-clamp-2 max-w-[18rem] text-[13px] text-sage-700">{row.studies || "Not given"}</p>
                 </td>
                 <td className={td}>
                   {row.hasCv ? <StatusPill tone="green">Attached</StatusPill> : <StatusPill tone="gray">None</StatusPill>}
                 </td>
-                <td className={`${td} whitespace-nowrap text-[#6b7772]`}>{formatPosted(row.createdAt)}</td>
+                <td className={`${td} whitespace-nowrap text-sage-600`}>{formatPosted(row.createdAt)}</td>
                 <td className={`${td} text-right`}>
                   <div className="flex items-center justify-end gap-1">
                     {row.hasCv ? (
@@ -91,7 +91,7 @@ export function AlertTable({ rows }: { rows: AlertRow[] }) {
                           href={`/admin/alerts/${row.id}`}
                           aria-label={`View ${row.name}'s CV`}
                           title="View CV"
-                          className="inline-flex size-8 items-center justify-center rounded-lg text-[#6b7772] hover:bg-[#eef6f2] hover:text-forest"
+                          className="inline-flex size-8 items-center justify-center rounded-xl text-sage-600 hover:bg-mint-50 hover:text-forest"
                         >
                           <EyeIcon className="size-4" />
                         </Link>
@@ -99,7 +99,7 @@ export function AlertTable({ rows }: { rows: AlertRow[] }) {
                           href={`/admin/alerts/${row.id}/cv`}
                           aria-label={`Download ${row.name}'s CV`}
                           title="Download CV"
-                          className="inline-flex size-8 items-center justify-center rounded-lg text-[#6b7772] hover:bg-[#eef6f2] hover:text-forest"
+                          className="inline-flex size-8 items-center justify-center rounded-xl text-sage-600 hover:bg-mint-50 hover:text-forest"
                         >
                           <FileIcon className="size-4" />
                         </a>
@@ -116,7 +116,7 @@ export function AlertTable({ rows }: { rows: AlertRow[] }) {
                         type="submit"
                         aria-label={`Remove ${row.name}`}
                         title="Remove from alerts"
-                        className="inline-flex size-8 items-center justify-center rounded-lg text-[#6b7772] hover:bg-[#fdecea] hover:text-[#b42318]"
+                        className="inline-flex size-8 items-center justify-center rounded-xl text-sage-600 hover:bg-red-50 hover:text-red-700"
                       >
                         <TrashIcon className="size-4" />
                       </button>
@@ -128,7 +128,7 @@ export function AlertTable({ rows }: { rows: AlertRow[] }) {
           </tbody>
         </DataTable>
       )}
-      <p className="border-t border-[#eef2f0] px-4 py-3 text-sm text-[#6b7772] sm:px-6">
+      <p className="border-t border-sage-200 px-4 py-3 text-sm text-sage-600 sm:px-6">
         <span className="font-semibold text-ink tabular-nums">{shown.length}</span> of{" "}
         <span className="font-semibold text-ink tabular-nums">{rows.length}</span> signups
       </p>
