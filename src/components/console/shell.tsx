@@ -20,14 +20,14 @@ import {
   SearchIcon,
 } from "@/components/console/icons";
 
-export type ShellCounts = { newOpenings: number; signups: number; openRoles: number; mailReady: boolean };
+export type ShellCounts = { openRoles: number; mailReady: boolean };
 
 const NAV = [
   { href: "/admin", label: "Overview", icon: GridIcon, exact: true, group: "Insights" },
   { href: "/admin/numbers", label: "Numbers", icon: HashIcon, group: "Insights" },
-  { href: "/admin/openings", label: "Openings", icon: BriefcaseIcon, badge: "newOpenings", group: "Insights" },
+  { href: "/admin/openings", label: "Openings", icon: BriefcaseIcon, group: "Insights" },
   { href: "/admin/report", label: "Reports", icon: ReportIcon, group: "Insights" },
-  { href: "/admin/alerts", label: "Alerts", icon: BellIcon, badge: "signups", group: "People" },
+  { href: "/admin/alerts", label: "Alerts", icon: BellIcon, group: "People" },
   { href: "/admin/mail", label: "Mail", icon: MailIcon, group: "People" },
   { href: "/admin/sources", label: "Sources", icon: GlobeIcon, group: "Data" },
 ] as const;
@@ -58,7 +58,6 @@ function Sidebar({ counts, onNavigate }: { counts: ShellCounts; onNavigate?: () 
               {NAV.filter((item) => item.group === group).map((item) => {
                 const active = isActive(path, item);
                 const Icon = item.icon;
-                const badge = "badge" in item ? counts[item.badge] : 0;
                 return (
                   <li key={item.href}>
                     <Link
@@ -73,15 +72,6 @@ function Sidebar({ counts, onNavigate }: { counts: ShellCounts; onNavigate?: () 
                     >
                       <Icon className={`size-[18px] shrink-0 ${active ? "text-forest" : "text-[#8fb5a6] group-hover:text-white"}`} />
                       <span className="flex-1">{item.label}</span>
-                      {badge > 0 ? (
-                        <span
-                          className={`min-w-6 rounded-full px-1.5 py-0.5 text-center text-[11px] font-bold tabular-nums ${
-                            active ? "bg-[#e5f5ee] text-forest" : "bg-[#f5b942] text-[#3b2a05]"
-                          }`}
-                        >
-                          {badge > 99 ? "99+" : badge}
-                        </span>
-                      ) : null}
                     </Link>
                   </li>
                 );

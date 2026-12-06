@@ -17,8 +17,6 @@ function count(sql: string) {
 export default async function AdminLayout({ children }: { children: React.ReactNode }) {
   if (!(await isAdmin())) return children;
   const counts = {
-    newOpenings: count("SELECT COUNT(*) AS total FROM jobs WHERE is_new = 1"),
-    signups: count("SELECT COUNT(*) AS total FROM subscribers"),
     openRoles: count("SELECT COUNT(*) AS total FROM jobs WHERE is_active = 1"),
     mailReady: mailConfigured(),
   };
