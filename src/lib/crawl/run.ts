@@ -8,6 +8,7 @@ import { extractDeadline } from "../url";
 import { notifyNewJobs } from "../alerts";
 import { jobKey } from "../job-key";
 import { restoreStudyRecords } from "../record-log";
+import { syncJobArchive } from "../job-archive";
 import { readAshby } from "./ashby";
 import { readGreenhouse } from "./greenhouse";
 import { readHtml } from "./html";
@@ -226,6 +227,7 @@ export async function crawlAll(options?: { notify?: boolean }) {
   let jobsNew = 0;
   let failures = 0;
   const newJobIds: number[] = [];
+  const readSources = new Set<string>();
 
   for (const source of jobSources) {
     try {
@@ -242,6 +244,7 @@ export async function crawlAll(options?: { notify?: boolean }) {
       jobsSeen += relevant.length;
       jobsNew += createdIds.length;
       newJobIds.push(...createdIds);
+      readSources.add(source.id);
       notes.push(`${source.name}: ${relevant.length} open, ${createdIds.length} new`);
     } catch (error) {
       failures += 1;
@@ -250,6 +253,12 @@ export async function crawlAll(options?: { notify?: boolean }) {
   }
 
   await restoreStudyRecords();
+  try {
+    const historyNote = await syncJobArchive(readSources);
+    if (historyNote) notes.push(historyNote);
+  } catch (error) {
+    notes.push(`History: ${errorMessage(error)}`);
+  }
   if (options?.notify !== false) {
     try {
       const alertNote = await notifyNewJobs(newJobIds);
