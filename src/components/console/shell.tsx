@@ -12,6 +12,7 @@ import {
   CloseIcon,
   GlobeIcon,
   GridIcon,
+  HashIcon,
   LogoutIcon,
   MailIcon,
   MenuIcon,
@@ -23,6 +24,7 @@ export type ShellCounts = { newOpenings: number; signups: number; openRoles: num
 
 const NAV = [
   { href: "/admin", label: "Overview", icon: GridIcon, exact: true, group: "Insights" },
+  { href: "/admin/numbers", label: "Numbers", icon: HashIcon, group: "Insights" },
   { href: "/admin/openings", label: "Openings", icon: BriefcaseIcon, badge: "newOpenings", group: "Insights" },
   { href: "/admin/report", label: "Reports", icon: ReportIcon, group: "Insights" },
   { href: "/admin/alerts", label: "Alerts", icon: BellIcon, badge: "signups", group: "People" },
