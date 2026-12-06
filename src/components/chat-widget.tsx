@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect, useId, useRef, useState } from "react";
+import { useEffect, useId, useRef, useState, type CSSProperties } from "react";
 import { ChatIcon, CloseIcon, SendIcon } from "@/components/icons";
 import type { ChatJob } from "@/lib/chat";
 
@@ -12,6 +12,46 @@ type Message = {
 };
 
 const SUGGESTIONS = ["Jobs in Kigali", "Remote roles", "How do alerts work?"];
+
+const PHONE = "(max-width: 639px)";
+
+/**
+ * On a phone the chat fills the visible part of the screen. The on-screen keyboard shrinks the visual
+ * viewport but not the page, so the sheet follows visualViewport to stay exactly above the keyboard.
+ */
+function usePhoneSheet(open: boolean) {
+  const [box, setBox] = useState<{ height: number; top: number } | null>(null);
+
+  useEffect(() => {
+    if (!open || !window.matchMedia(PHONE).matches) return;
+    const viewport = window.visualViewport;
+    const update = () => setBox({ height: viewport?.height ?? window.innerHeight, top: viewport?.offsetTop ?? 0 });
+    update();
+    viewport?.addEventListener("resize", update);
+    viewport?.addEventListener("scroll", update);
+    window.addEventListener("resize", update);
+
+    // Lock the page behind the chat. iOS ignores overflow: hidden on body, so the body is pinned in place.
+    const { body } = document;
+    const scrollY = window.scrollY;
+    const previous = { position: body.style.position, top: body.style.top, width: body.style.width, overflow: body.style.overflow };
+    body.style.position = "fixed";
+    body.style.top = `-${scrollY}px`;
+    body.style.width = "100%";
+    body.style.overflow = "hidden";
+
+    return () => {
+      viewport?.removeEventListener("resize", update);
+      viewport?.removeEventListener("scroll", update);
+      window.removeEventListener("resize", update);
+      Object.assign(body.style, previous);
+      window.scrollTo(0, scrollY);
+      setBox(null);
+    };
+  }, [open]);
+
+  return box;
+}
 
 export function ChatWidget() {
   const [open, setOpen] = useState(false);
@@ -28,10 +68,12 @@ export function ChatWidget() {
   const inputRef = useRef<HTMLInputElement>(null);
   const launcherRef = useRef<HTMLButtonElement>(null);
   const wasOpen = useRef(false);
+  const sheet = usePhoneSheet(open);
 
   useEffect(() => {
     if (open) {
-      inputRef.current?.focus({ preventScroll: true });
+      // On touch screens the keyboard would cover the conversation at once, so it opens only when the box is tapped.
+      if (!window.matchMedia("(pointer: coarse)").matches) inputRef.current?.focus({ preventScroll: true });
     } else if (wasOpen.current) {
       launcherRef.current?.focus();
     }
@@ -47,7 +89,11 @@ export function ChatWidget() {
   useEffect(() => {
     const log = logRef.current;
     if (log) log.scrollTop = log.scrollHeight;
-  }, [messages, pending, open]);
+  }, [messages, pending, open, sheet?.height]);
+
+  const sheetStyle: CSSProperties | undefined = sheet
+    ? { height: sheet.height, transform: `translateY(${sheet.top}px)` }
+    : undefined;
 
   async function send(text: string) {
     const message = text.trim();
@@ -82,9 +128,20 @@ export function ChatWidget() {
       {open ? (
         <section
           aria-labelledby={titleId}
-          className="pointer-events-auto flex h-[70dvh] max-h-[34rem] w-full flex-col overflow-hidden rounded-2xl border border-line bg-card shadow-lg sm:h-[34rem]"
+          role="dialog"
+          aria-modal={sheet ? true : undefined}
+          style={sheetStyle}
+          className={`pointer-events-auto flex flex-col overflow-hidden bg-card ${
+            sheet
+              ? "fixed inset-x-0 top-0 z-[60] h-dvh w-full"
+              : "h-[70dvh] max-h-[34rem] w-full rounded-2xl border border-line shadow-lg sm:h-[34rem]"
+          }`}
         >
-          <header className="flex items-center justify-between gap-3 border-b border-line px-4 py-3">
+          <header
+            className={`flex shrink-0 items-center justify-between gap-3 border-b border-line px-4 py-3 ${
+              sheet ? "pt-[max(0.75rem,env(safe-area-inset-top))]" : ""
+            }`}
+          >
             <h2 id={titleId} className="flex items-center gap-2 text-lg font-extrabold text-forest">
               <ChatIcon />
               Ask Akazi
@@ -139,21 +196,25 @@ export function ChatWidget() {
               <p className="inline-block rounded-2xl bg-chip px-3 py-2 text-sm leading-6 text-muted">Thinking…</p>
             ) : null}
           </div>
-          <div className="flex flex-wrap gap-2 px-4 pb-2">
+          <div
+            className={`flex shrink-0 gap-2 px-4 pb-2 ${
+              sheet ? "overflow-x-auto overscroll-x-contain pt-2 [scrollbar-width:none]" : "flex-wrap"
+            }`}
+          >
             {SUGGESTIONS.map((suggestion) => (
               <button
                 key={suggestion}
                 type="button"
                 disabled={pending}
                 onClick={() => send(suggestion)}
-                className="min-h-9 rounded-full bg-chip px-3 text-xs hover:bg-forest hover:text-card disabled:opacity-60"
+                className="min-h-9 shrink-0 rounded-full bg-chip px-3 text-xs whitespace-nowrap hover:bg-forest hover:text-card disabled:opacity-60"
               >
                 {suggestion}
               </button>
             ))}
           </div>
           <form
-            className="flex gap-2 border-t border-line p-3"
+            className={`flex shrink-0 gap-2 border-t border-line p-3 ${sheet ? "pb-[max(0.75rem,env(safe-area-inset-bottom))]" : ""}`}
             onSubmit={(event) => {
               event.preventDefault();
               void send(draft);
@@ -167,7 +228,15 @@ export function ChatWidget() {
               placeholder="e.g. Nursing jobs in Huye…"
               aria-label="Message"
               autoComplete="off"
+              autoCorrect="on"
               enterKeyHint="send"
+              onFocus={() => {
+                // Once the keyboard has opened, keep the newest message in view.
+                window.setTimeout(() => {
+                  const log = logRef.current;
+                  if (log) log.scrollTop = log.scrollHeight;
+                }, 300);
+              }}
               className="min-h-11 min-w-0 flex-1 rounded-xl border border-line px-3 text-base outline-none focus-visible:border-forest focus-visible:ring-3 focus-visible:ring-forest/25"
             />
             <button
