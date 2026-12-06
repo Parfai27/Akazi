@@ -31,7 +31,7 @@ type KeptBundle = {
   reviewed: string[];
 };
 
-function hookReady() {
+export function hookReady() {
   return Boolean(process.env.MAIL_HOOK_URL && process.env.MAIL_HOOK_SECRET);
 }
 
@@ -59,9 +59,9 @@ function decodeLine(line: string) {
   }
 }
 
-type BucketRow = { key: string; payload: string };
+export type BucketRow = { key: string; payload: string };
 
-async function readBucket(bucket: string, timeoutMs = 20_000): Promise<{ ok: true; rows: BucketRow[] } | { ok: false }> {
+export async function readBucket(bucket: string, timeoutMs = 20_000): Promise<{ ok: true; rows: BucketRow[] } | { ok: false }> {
   try {
     const reply = await postHook({ kind: "records", bucket }, timeoutMs);
     if (!reply.startsWith("ok")) return { ok: false };
@@ -83,7 +83,7 @@ async function listBucket(bucket: string) {
   return result.rows;
 }
 
-async function saveRecord(bucket: string, key: string, payload: string) {
+export async function saveRecord(bucket: string, key: string, payload: string) {
   if (!hookReady()) return false;
   try {
     const reply = await postHook({ kind: "record", bucket, key, payload }, 20_000);
@@ -103,7 +103,7 @@ async function dropMailLog() {
   }
 }
 
-async function forgetRecord(bucket: string, key: string) {
+export async function forgetRecord(bucket: string, key: string) {
   if (!hookReady()) return;
   try {
     await postHook({ kind: "forget", bucket, key }, 12_000);
