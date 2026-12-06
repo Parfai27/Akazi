@@ -28,6 +28,17 @@ export type StaffStats = {
   signupsThisMonth: number;
   signupsTotal: number;
   signupMonths: { label: string; count: number }[];
+  /** All-time records and averages for the Numbers page. */
+  records: {
+    firstDay: string | null;
+    daysCounted: number;
+    bestDay: { label: string; visits: number } | null;
+    avgDailyVisits30: number;
+    visits30: number;
+    jobOpensAll: number;
+    jobOpensMonth: number;
+    returningPeople: number;
+  };
 };
 
 type VisitRow = { day: string; visitor: string; path: string; jobFunction: string | null };
@@ -65,6 +76,16 @@ function shortDay(ymd: string) {
   return new Date(Date.UTC(year, month - 1, day)).toLocaleDateString("en-GB", {
     day: "numeric",
     month: "short",
+    timeZone: "UTC",
+  });
+}
+
+function longDay(ymd: string) {
+  const [year, month, day] = ymd.split("-").map(Number);
+  return new Date(Date.UTC(year, month - 1, day)).toLocaleDateString("en-GB", {
+    day: "numeric",
+    month: "short",
+    year: "numeric",
     timeZone: "UTC",
   });
 }
@@ -164,6 +185,39 @@ export async function getStaffStats(): Promise<StaffStats> {
 
   const people = new Set(stored.map((row) => row.visitor));
   const all: VisitTotals = { people: people.size, visits: stored.length };
+
+  const byDay = new Map<string, number>();
+  const daysPerPerson = new Map<string, Set<string>>();
+  let jobOpensAll = 0;
+  let jobOpensMonth = 0;
+  for (const row of stored) {
+    byDay.set(row.day, (byDay.get(row.day) ?? 0) + 1);
+    const seen = daysPerPerson.get(row.visitor) ?? new Set<string>();
+    seen.add(row.day);
+    daysPerPerson.set(row.visitor, seen);
+    if (row.path.startsWith("/jobs/")) {
+      jobOpensAll += 1;
+      if (row.day >= monthStart && row.day <= today) jobOpensMonth += 1;
+    }
+  }
+  const days = [...byDay.keys()].sort();
+  let bestDay: { label: string; visits: number } | null = null;
+  for (const [day, visits] of byDay) {
+    if (!bestDay || visits > bestDay.visits) bestDay = { label: longDay(day), visits };
+  }
+  const last30Start = addDays(today, -29);
+  const visits30 = stored.filter((row) => row.day >= last30Start && row.day <= today).length;
+  const records = {
+    firstDay: days[0] ? longDay(days[0]) : null,
+    daysCounted: days.length,
+    bestDay,
+    avgDailyVisits30: Math.round((visits30 / 30) * 10) / 10,
+    visits30,
+    jobOpensAll,
+    jobOpensMonth,
+    // People who came back on at least one other day.
+    returningPeople: [...daysPerPerson.values()].filter((set) => set.size > 1).length,
+  };
   const signups = await listSignups();
   const signupCounts = new Map(monthKeys.map((key) => [key, 0]));
   for (const row of signups) {
@@ -184,6 +238,7 @@ export async function getStaffStats(): Promise<StaffStats> {
       return { label: shortDay(day), ...tally(rows, day, day) };
     }),
     signupsLastMonth: signupCounts.get(lastMonthKey) ?? 0,
+    records,
     week: tally(rows, weekStart, today),
     month: tally(rows, monthStart, today),
     weeks,

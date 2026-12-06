@@ -219,3 +219,11 @@ export function SparkIcon(props: IconProps) {
     </Svg>
   );
 }
+
+export function HashIcon(props: IconProps) {
+  return (
+    <Svg {...props}>
+      <path d="M9.5 3.5 7.5 20.5M16.5 3.5l-2 17M4.5 8.5h16M3.5 15.5h16" />
+    </Svg>
+  );
+}
