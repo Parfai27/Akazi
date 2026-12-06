@@ -50,7 +50,7 @@ export default function ContactPage() {
           <li>
             <a
               href={`mailto:${CONTACT_EMAIL}`}
-              className="akazi-reveal flex h-full gap-4 rounded-2xl border border-line bg-card p-5 shadow-[0_8px_24px_rgba(30,107,88,0.06)] hover:border-forest focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-forest"
+              className="akazi-reveal flex h-full gap-4 rounded-2xl border border-line bg-card p-5 hover:border-forest focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-forest"
             >
               <IconBadge>
                 <MailIcon />
@@ -67,7 +67,7 @@ export default function ContactPage() {
               href={INSTAGRAM_URL}
               target="_blank"
               rel="noopener noreferrer"
-              className="akazi-reveal flex h-full gap-4 rounded-2xl border border-line bg-card p-5 shadow-[0_8px_24px_rgba(30,107,88,0.06)] hover:border-forest focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-forest"
+              className="akazi-reveal flex h-full gap-4 rounded-2xl border border-line bg-card p-5 hover:border-forest focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-forest"
             >
               <IconBadge>
                 <InstagramIcon />
@@ -84,7 +84,7 @@ export default function ContactPage() {
               href={WHATSAPP_CHANNEL_URL}
               target="_blank"
               rel="noopener noreferrer"
-              className="akazi-reveal flex h-full gap-4 rounded-2xl border border-line bg-card p-5 shadow-[0_8px_24px_rgba(30,107,88,0.06)] hover:border-forest focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-forest"
+              className="akazi-reveal flex h-full gap-4 rounded-2xl border border-line bg-card p-5 hover:border-forest focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-forest"
             >
               <IconBadge>
                 <WhatsAppIcon />
@@ -101,7 +101,7 @@ export default function ContactPage() {
               href={WHATSAPP_GROUP_URL}
               target="_blank"
               rel="noopener noreferrer"
-              className="akazi-reveal flex h-full gap-4 rounded-2xl border border-line bg-card p-5 shadow-[0_8px_24px_rgba(30,107,88,0.06)] hover:border-forest focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-forest"
+              className="akazi-reveal flex h-full gap-4 rounded-2xl border border-line bg-card p-5 hover:border-forest focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-forest"
             >
               <IconBadge>
                 <WhatsAppIcon />
@@ -116,7 +116,7 @@ export default function ContactPage() {
         </ul>
 
         <div className="mt-10 grid gap-4 lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)]">
-          <section className="akazi-reveal rounded-2xl border border-line bg-card p-5 shadow-[0_8px_24px_rgba(30,107,88,0.06)] sm:p-6" aria-labelledby="topics-title">
+          <section className="akazi-reveal rounded-2xl border border-line bg-card p-5 sm:p-6" aria-labelledby="topics-title">
             <h2 id="topics-title" className="text-2xl font-extrabold tracking-tight text-ink">
               What to write about
             </h2>

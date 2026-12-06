@@ -21,7 +21,7 @@ export default function AlertsPage() {
         compact
       />
       <div className="relative mx-auto -mt-12 w-full max-w-xl px-4 sm:px-6">
-        <div className="akazi-reveal rounded-[1.75rem] border border-line bg-card p-5 shadow-[0_20px_50px_rgba(16,58,48,0.12)] sm:p-8">
+        <div className="akazi-reveal rounded-[1.75rem] border border-line bg-card p-5 sm:p-8">
           <Suspense fallback={null}>
             <AlertForm />
           </Suspense>

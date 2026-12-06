@@ -21,7 +21,6 @@ export function SiteHeader() {
   const query = params.get("q") ?? "";
   const [value, setValue] = useState(query);
   const [open, setOpen] = useState(false);
-  const [scrolled, setScrolled] = useState(false);
   const focused = useRef(false);
   const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const menuButton = useRef<HTMLButtonElement>(null);
@@ -36,12 +35,6 @@ export function SiteHeader() {
     return () => {
       if (timer.current) clearTimeout(timer.current);
     };
-  }, []);
-
-  useEffect(() => {
-    const onScroll = () => setScrolled(window.scrollY > 4);
-    window.addEventListener("scroll", onScroll, { passive: true });
-    return () => window.removeEventListener("scroll", onScroll);
   }, []);
 
   useEffect(() => {
@@ -99,9 +92,7 @@ export function SiteHeader() {
   return (
     <header
       ref={headerRef}
-      className={`sticky top-0 z-30 print:hidden border-b border-line/80 bg-card/85 backdrop-blur-md ${
-        scrolled ? "shadow-[0_8px_24px_rgba(23,26,33,0.06)]" : ""
-      }`}
+      className="sticky top-0 z-30 border-b border-line/80 bg-card/85 backdrop-blur-md print:hidden"
     >
       <div className="mx-auto flex h-[4.5rem] w-full max-w-6xl items-center gap-2 px-4 sm:gap-3 sm:px-6">
         <Link
@@ -155,7 +146,7 @@ export function SiteHeader() {
         </button>
       </div>
       {open ? (
-        <div id={menuId} className="absolute inset-x-0 top-full z-30 border-b border-line bg-card shadow-[0_16px_32px_rgba(23,26,33,0.08)] xl:hidden">
+        <div id={menuId} className="absolute inset-x-0 top-full z-30 border-b border-line bg-card xl:hidden">
           <div className="mx-auto grid w-full max-w-6xl gap-4 px-4 py-4">
             <HeaderSearch
               value={value}

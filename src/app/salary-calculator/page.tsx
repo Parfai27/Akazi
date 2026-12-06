@@ -34,7 +34,7 @@ export default function SalaryCalculatorPage() {
           change the real figure. Confirm with your employer&apos;s HR team, the Rwanda Revenue Authority (RRA), or RSSB.
         </p>
 
-        <article className="akazi-reveal mt-12 grid max-w-3xl gap-8 rounded-[1.75rem] border border-line bg-card p-6 text-base leading-7 text-muted shadow-[0_8px_24px_rgba(30,107,88,0.06)] sm:p-10">
+        <article className="akazi-reveal mt-12 grid max-w-3xl gap-8 rounded-[1.75rem] border border-line bg-card p-6 text-base leading-7 text-muted sm:p-10">
           <section>
             <h2 className="akazi-wipe text-2xl font-extrabold tracking-tight text-ink">How take-home pay is worked out</h2>
             <p className="mt-3">

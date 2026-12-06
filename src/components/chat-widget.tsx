@@ -134,7 +134,7 @@ export function ChatWidget() {
           className={`pointer-events-auto flex flex-col overflow-hidden bg-card ${
             sheet
               ? "fixed inset-x-0 top-0 z-[60] h-dvh w-full"
-              : "h-[70dvh] max-h-[34rem] w-full rounded-2xl border border-line shadow-lg sm:h-[34rem]"
+              : "h-[70dvh] max-h-[34rem] w-full rounded-2xl border border-line sm:h-[34rem]"
           }`}
         >
           <header
@@ -258,7 +258,7 @@ export function ChatWidget() {
           ref={launcherRef}
           type="button"
           onClick={() => setOpen(true)}
-          className="pointer-events-auto inline-flex min-h-11 items-center gap-2 rounded-lg bg-forest px-5 text-sm font-semibold text-card shadow-[0_10px_24px_rgba(30,107,88,0.35)] hover:bg-forest-deep"
+          className="pointer-events-auto inline-flex min-h-11 items-center gap-2 rounded-lg bg-forest px-5 text-sm font-semibold text-card hover:bg-forest-deep"
         >
           <ChatIcon />
           Ask Akazi

@@ -430,7 +430,7 @@ async function HeroPeople() {
               alt=""
               width={44}
               height={44}
-              className="size-11 rounded-full object-cover ring-2 ring-[#174f42]"
+              className="size-11 rounded-full object-cover border-2 border-forest-deep"
             />
           ))}
         </div>
@@ -450,7 +450,7 @@ async function HeroPeople() {
           <Image src={third.src} alt={third.alt} fill sizes="130px" className="object-cover" />
         </figure>
         {top ? (
-          <p className="akazi-float absolute top-3 left-2 rounded-2xl bg-white px-4 py-3 text-ink shadow-[0_18px_40px_rgba(6,30,24,0.35)]">
+          <p className="akazi-float absolute top-3 left-2 rounded-2xl bg-white px-4 py-3 text-ink">
             <span className="block text-xs font-semibold text-muted">Hiring the most</span>
             <span className="mt-0.5 block text-sm font-extrabold">{top.name}</span>
             <span className="mt-1 inline-flex items-center gap-1.5 text-xs font-bold text-forest tabular-nums">
@@ -459,7 +459,7 @@ async function HeroPeople() {
             </span>
           </p>
         ) : null}
-        <p className="akazi-float akazi-float-late absolute right-2 bottom-10 rounded-2xl bg-[#f5b942] px-4 py-3 text-ink shadow-[0_18px_40px_rgba(6,30,24,0.35)]">
+        <p className="akazi-float akazi-float-late absolute right-2 bottom-10 rounded-2xl bg-[#f5b942] px-4 py-3 text-ink">
           <span className="block text-2xl leading-none font-extrabold tabular-nums">{companies.length}</span>
           <span className="mt-1 block text-xs font-semibold">employers hiring now</span>
         </p>
@@ -579,7 +579,7 @@ function HeroSearch({ filters }: { filters: JobFilters }) {
       method="get"
       role="search"
       aria-label="Search openings"
-      className="mt-8 flex max-w-2xl flex-col gap-2 rounded-3xl bg-white p-2 text-ink shadow-[0_24px_60px_rgba(4,20,16,0.45)] sm:flex-row sm:items-center sm:rounded-full"
+      className="mt-8 flex max-w-2xl flex-col gap-2 rounded-3xl bg-white p-2 text-ink sm:flex-row sm:items-center sm:rounded-full"
     >
       <label className="flex min-h-12 flex-1 items-center gap-2.5 rounded-full px-4">
         <SearchIcon className="size-5 shrink-0 text-forest" />

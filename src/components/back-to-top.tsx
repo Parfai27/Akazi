@@ -49,7 +49,7 @@ export function BackToTop() {
       aria-label="Back to top"
       tabIndex={visible ? 0 : -1}
       aria-hidden={!visible}
-      className={`akazi-top fixed right-3 bottom-[calc(max(0.75rem,env(safe-area-inset-bottom))+4.25rem)] z-30 inline-flex size-12 items-center justify-center rounded-full bg-forest text-white shadow-[0_12px_30px_rgba(6,30,24,0.35)] hover:bg-forest-deep sm:right-6 sm:bottom-24 print:hidden ${
+      className={`akazi-top fixed right-3 bottom-[calc(max(0.75rem,env(safe-area-inset-bottom))+4.25rem)] z-30 inline-flex size-12 items-center justify-center rounded-full bg-forest text-white hover:bg-forest-deep sm:right-6 sm:bottom-24 print:hidden ${
         visible ? "akazi-top-shown" : ""
       }`}
     >

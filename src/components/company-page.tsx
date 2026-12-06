@@ -28,7 +28,7 @@ export function IconBadge({ children }: { children: ReactNode }) {
   );
 }
 
-const card = "akazi-reveal rounded-2xl border border-line bg-card p-5 shadow-[0_8px_24px_rgba(30,107,88,0.06)]";
+const card = "akazi-reveal rounded-2xl border border-line bg-card p-5";
 
 export function FeatureCard({
   icon,
@@ -102,7 +102,7 @@ export function LegalLayout({
               key={section.id}
               id={section.id}
               aria-labelledby={`${section.id}-title`}
-              className={`akazi-reveal rounded-2xl border border-line bg-card p-6 shadow-[0_8px_24px_rgba(30,107,88,0.06)] sm:p-8 ${LEGAL_SECTIONS_CLASS}`}
+              className={`akazi-reveal rounded-2xl border border-line bg-card p-6 sm:p-8 ${LEGAL_SECTIONS_CLASS}`}
             >
               <h2 id={`${section.id}-title`} className="text-2xl font-extrabold tracking-tight text-ink">
                 {section.title}
