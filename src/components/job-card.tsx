@@ -32,7 +32,7 @@ export function JobCard({
     <li className="akazi-lift akazi-reveal relative h-full">
       <Link
         href={jobPath(job)}
-        className="group flex h-full flex-col rounded-2xl border border-line bg-card p-5 shadow-[0_8px_24px_rgba(30,107,88,0.06)] hover:shadow-[0_12px_28px_rgba(30,107,88,0.12)]"
+        className="group flex h-full flex-col rounded-2xl border border-line bg-card p-5"
       >
         <div className="flex items-center gap-3 pr-12">
           <CompanyMark name={job.company} website={job.applyUrl} />

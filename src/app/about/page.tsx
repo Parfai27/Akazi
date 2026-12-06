@@ -65,7 +65,7 @@ export default async function AboutPage() {
 
         <dl className="mt-8 grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-5">
           {figures.map((item) => (
-            <div key={item.label} className="akazi-reveal rounded-2xl border border-line bg-card px-4 py-5 shadow-[0_8px_24px_rgba(30,107,88,0.06)]">
+            <div key={item.label} className="akazi-reveal rounded-2xl border border-line bg-card px-4 py-5">
               <dt className="text-sm font-semibold text-muted">{item.label}</dt>
               <dd className="mt-2 text-3xl font-extrabold tracking-tight text-ink tabular-nums">
                 {item.value.toLocaleString("en")}
@@ -128,7 +128,7 @@ export default async function AboutPage() {
           </h2>
           <ol className="mt-6 grid gap-4 lg:grid-cols-3">
             {steps.map((step, index) => (
-              <li key={step.title} className="akazi-reveal rounded-2xl border border-line bg-card p-5 shadow-[0_8px_24px_rgba(30,107,88,0.06)]">
+              <li key={step.title} className="akazi-reveal rounded-2xl border border-line bg-card p-5">
                 <span className="inline-flex size-9 items-center justify-center rounded-full bg-forest text-sm font-extrabold text-card">
                   {index + 1}
                 </span>

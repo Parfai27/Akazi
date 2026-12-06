@@ -153,7 +153,7 @@ body {
 }
 
 .akazi-lift {
-  transition-property: transform, box-shadow;
+  transition-property: transform;
   transition-duration: 150ms;
 }
 

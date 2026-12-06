@@ -44,7 +44,7 @@ export default async function CompanyPage({ params }: { params: Promise<Params> 
         title={company.name}
         lede={`${company.count} open ${company.count === 1 ? "role" : "roles"} on Akazi right now.`}
         aside={
-          <div className="flex items-center gap-4 rounded-3xl bg-white p-5 text-ink shadow-[0_18px_40px_rgba(6,30,24,0.35)]">
+          <div className="flex items-center gap-4 rounded-3xl bg-white p-5 text-ink">
             <CompanyMark name={company.name} website={company.website} size="lg" />
             <div className="min-w-0">
               <span className="block text-3xl leading-none font-extrabold tracking-tight tabular-nums">{company.count}</span>

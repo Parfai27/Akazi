@@ -38,7 +38,7 @@ export default async function CompaniesPage() {
               <li key={company.slug} className="akazi-lift akazi-reveal">
                 <Link
                   href={`/companies/${company.slug}`}
-                  className="group flex h-full items-start gap-3 rounded-2xl border border-line bg-card p-4 shadow-[0_8px_24px_rgba(30,107,88,0.06)] hover:border-forest hover:shadow-[0_12px_28px_rgba(30,107,88,0.12)]"
+                  className="group flex h-full items-start gap-3 rounded-2xl border border-line bg-card p-4 hover:border-forest"
                 >
                   <CompanyMark name={company.name} website={company.website} />
                   <span className="min-w-0 flex-1">

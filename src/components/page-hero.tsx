@@ -144,7 +144,7 @@ export function HeroStat({ value, label, tone = "glass" }: { value: ReactNode; l
     <div
       className={`rounded-2xl px-5 py-4 ${
         tone === "amber"
-          ? "bg-[#f5b942] text-ink shadow-[0_18px_40px_rgba(6,30,24,0.35)]"
+          ? "bg-[#f5b942] text-ink"
           : "border border-white/15 bg-white/10 text-white backdrop-blur-sm"
       }`}
     >

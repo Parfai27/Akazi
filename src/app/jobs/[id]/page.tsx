@@ -90,7 +90,7 @@ export default async function JobPage({ params }: { params: Promise<Params> }) {
           <Link
             href="/"
             aria-label="Back to openings"
-            className="pointer-events-auto inline-flex size-11 items-center justify-center rounded-full bg-[#f5b942] text-ink shadow-[0_10px_24px_rgba(6,30,24,0.35)] hover:bg-[#f0aa22]"
+            className="pointer-events-auto inline-flex size-11 items-center justify-center rounded-full bg-[#f5b942] text-ink hover:bg-[#f0aa22]"
           >
             <ArrowLeftIcon />
           </Link>
@@ -99,7 +99,7 @@ export default async function JobPage({ params }: { params: Promise<Params> }) {
 
       <div className="mx-auto grid w-full max-w-6xl gap-8 px-4 py-8 sm:px-6 lg:grid-cols-[minmax(0,1fr)_20rem]">
         <div className="min-w-0">
-          <header className="akazi-rise rounded-[1.75rem] border border-line bg-card p-5 shadow-[0_24px_60px_rgba(8,26,21,0.25)] sm:p-7">
+          <header className="akazi-rise rounded-[1.75rem] border border-line bg-card p-5 sm:p-7">
             <div className="flex min-w-0 items-start gap-4">
               <CompanyMark name={job.company} website={job.applyUrl} size="lg" />
               <div className="min-w-0 flex-1">
@@ -203,7 +203,7 @@ export default async function JobPage({ params }: { params: Promise<Params> }) {
         </div>
 
         <aside className="grid h-fit min-w-0 grid-cols-1 gap-6">
-          <div className="rounded-2xl border border-line bg-card p-5 shadow-[0_8px_24px_rgba(30,107,88,0.06)]">
+          <div className="rounded-2xl border border-line bg-card p-5">
             {data.applyHref ? (
               <a
                 href={data.applyHref}
