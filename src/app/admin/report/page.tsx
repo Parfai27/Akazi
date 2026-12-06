@@ -1,8 +1,8 @@
 import { redirect } from "next/navigation";
 import { connection } from "next/server";
 import { Logo } from "@/components/logo";
-import { BriefcaseIcon, CalendarIcon, CheckIcon, EyeIcon, ReportIcon } from "@/components/console/icons";
-import { Card, EmptyState, Kpi, PageHeader, buttonPrimary, field } from "@/components/console/ui";
+import { BriefcaseIcon, CalendarIcon, CheckIcon, DownloadIcon, EyeIcon, ReportIcon } from "@/components/console/icons";
+import { Card, EmptyState, Kpi, PageHeader, buttonPrimary, buttonQuiet, field } from "@/components/console/ui";
 import { PrintReport } from "@/components/print-report";
 import { isAdmin } from "@/lib/admin-auth";
 import { reportGeneratedAt, validateReport, type ReportPlace, type ReportStatus } from "@/lib/report-range";
@@ -45,6 +45,14 @@ export default async function ReportPage({ searchParams }: { searchParams: Promi
   const openCount = rows.filter((row) => row.status === "Open").length;
   const opens = rows.reduce((sum, row) => sum + row.views, 0);
   const statusLabel = result?.ok ? (STATUSES.find((item) => item.id === result.query.status)?.label ?? "All openings") : "All openings";
+  const downloadQuery = result?.ok
+    ? new URLSearchParams({
+        from: result.query.from,
+        to: result.query.to,
+        status: result.query.status,
+        place: result.query.place,
+      }).toString()
+    : "";
   const placeName = result?.ok ? (PLACES.find((item) => item.id === result.query.place)?.label ?? "All places") : "All places";
 
   return (
@@ -54,7 +62,7 @@ export default async function ReportPage({ searchParams }: { searchParams: Promi
         <PageHeader
           eyebrow="Insights"
           title="Reports"
-          description="A printable list of the openings Akazi listed between two dates. The first date must be on or before the last, and the last cannot be after today."
+          description="A list of the openings posted between two dates, by the employer's posting date, or the day Akazi found the role when no date is given. Print it, or download it as a PDF or spreadsheet."
         />
         <Card className="p-5 sm:p-6">
           <form action="/admin/report" className="grid gap-4 sm:grid-cols-2 lg:grid-cols-[1fr_1fr_1fr_1fr_auto] lg:items-end">
@@ -94,6 +102,19 @@ export default async function ReportPage({ searchParams }: { searchParams: Promi
               {result?.ok ? <PrintReport /> : null}
             </div>
           </form>
+          {result?.ok ? (
+            <div className="mt-4 flex flex-wrap items-center gap-2 border-t border-sage-200 pt-4">
+              <span className="mr-1 text-[13px] font-semibold text-sage-600">Download</span>
+              <a href={`/admin/export?kind=report&${downloadQuery}`} className={buttonQuiet}>
+                <DownloadIcon className="size-4" />
+                PDF
+              </a>
+              <a href={`/admin/export?kind=report-csv&${downloadQuery}`} className={buttonQuiet}>
+                <DownloadIcon className="size-4" />
+                Spreadsheet (CSV)
+              </a>
+            </div>
+          ) : null}
           {result && !result.ok ? (
             <p className="mt-4 rounded-xl bg-red-50 px-3 py-2 text-sm font-medium text-red-700" role="alert">
               {result.error}
@@ -102,7 +123,7 @@ export default async function ReportPage({ searchParams }: { searchParams: Promi
         </Card>
         {result?.ok ? (
           <section className="grid gap-4 sm:grid-cols-3" aria-label="Report summary">
-            <Kpi label="Openings listed" value={rows.length} icon={<BriefcaseIcon className="size-[18px]" />} />
+            <Kpi label="Openings posted" value={rows.length} icon={<BriefcaseIcon className="size-[18px]" />} />
             <Kpi label="Still open" value={openCount} icon={<CheckIcon className="size-[18px]" />} tone="blue" />
             <Kpi label="Job page opens" value={opens} icon={<EyeIcon className="size-[18px]" />} tone="violet" />
           </section>
@@ -122,7 +143,7 @@ export default async function ReportPage({ searchParams }: { searchParams: Promi
             <div className="text-center">
               <p className="text-sm font-bold tracking-[0.14em]">AKAZI</p>
               <h2 className="mt-1 text-xl font-bold tracking-wide text-forest">STAFF REPORT</h2>
-              <p className="mt-1 text-xs">Openings listed within the selected reporting period.</p>
+              <p className="mt-1 text-xs">Openings posted within the selected reporting period.</p>
               <p className="mt-1 text-xs">
                 Period: {result.query.from} to {result.query.to} - Generated: {reportGeneratedAt()}
               </p>
@@ -147,7 +168,7 @@ export default async function ReportPage({ searchParams }: { searchParams: Promi
                   <th className="px-3 py-2">#</th>
                   <th className="px-3 py-2">Role</th>
                   <th className="px-3 py-2">Employer</th>
-                  <th className="px-3 py-2">Listed</th>
+                  <th className="px-3 py-2">Posted</th>
                   <th className="px-3 py-2">Status</th>
                   <th className="px-3 py-2 text-right">Opens</th>
                 </tr>
@@ -156,7 +177,7 @@ export default async function ReportPage({ searchParams }: { searchParams: Promi
                 {rows.length === 0 ? (
                   <tr className="border-b border-line">
                     <td colSpan={6} className="px-3 py-6 text-muted">
-                      No openings were listed in this period.
+                      No openings were posted in this period.
                     </td>
                   </tr>
                 ) : (

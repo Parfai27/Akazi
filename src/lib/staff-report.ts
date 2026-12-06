@@ -31,10 +31,10 @@ export async function reportOpenings(query: ReportQuery): Promise<ReportRow[]> {
   const jobs = sqlite()
     .prepare(
       `SELECT public_id AS publicId, title, company, place, source_id AS sourceId, external_id AS externalId,
-              first_seen_at AS listedAt, is_active AS isActive
+              COALESCE(posted_at, first_seen_at) AS listedAt, is_active AS isActive
        FROM jobs
-       WHERE substr(first_seen_at, 1, 10) >= ? AND substr(first_seen_at, 1, 10) <= ?
-       ORDER BY first_seen_at DESC, title`,
+       WHERE substr(COALESCE(posted_at, first_seen_at), 1, 10) >= ? AND substr(COALESCE(posted_at, first_seen_at), 1, 10) <= ?
+       ORDER BY COALESCE(posted_at, first_seen_at) DESC, title`,
     )
     .all(query.from, query.to) as JobSql[];
   const chosen = jobs.filter((job) => {

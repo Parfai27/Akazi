@@ -1,14 +1,14 @@
 import { PDFDocument, StandardFonts, rgb, type PDFFont, type PDFPage } from "pdf-lib";
 import { reportGeneratedAt } from "@/lib/report-range";
 
-const FOREST = rgb(30 / 255, 107 / 255, 88 / 255);
-const INK = rgb(23 / 255, 26 / 255, 33 / 255);
-const WHITE = rgb(1, 1, 1);
-const RULE = rgb(227 / 255, 235 / 255, 231 / 255);
+export const FOREST = rgb(30 / 255, 107 / 255, 88 / 255);
+export const INK = rgb(23 / 255, 26 / 255, 33 / 255);
+export const WHITE = rgb(1, 1, 1);
+export const RULE = rgb(227 / 255, 235 / 255, 231 / 255);
 const AMBER = rgb(245 / 255, 185 / 255, 66 / 255);
-const PAGE_WIDTH = 841.89;
-const PAGE_HEIGHT = 595.28;
-const MARGIN = 32;
+export const PAGE_WIDTH = 841.89;
+export const PAGE_HEIGHT = 595.28;
+export const MARGIN = 32;
 
 export type SignupSheetRow = {
   name: string;
@@ -18,7 +18,7 @@ export type SignupSheetRow = {
   createdAt: string;
 };
 
-function winAnsi(value: string, font: PDFFont, size: number) {
+export function winAnsi(value: string, font: PDFFont, size: number) {
   const cleaned = value.replace(/\s+/g, " ").trim();
   try {
     font.widthOfTextAtSize(cleaned || " ", size);
@@ -46,7 +46,7 @@ function pieces(word: string, font: PDFFont, size: number, width: number) {
   return parts;
 }
 
-function wrap(text: string, font: PDFFont, size: number, width: number) {
+export function wrap(text: string, font: PDFFont, size: number, width: number) {
   const source = winAnsi(text, font, size) || "-";
   const words = source.split(" ").flatMap((word) => pieces(word, font, size, width));
   const lines: string[] = [];
@@ -64,7 +64,7 @@ function wrap(text: string, font: PDFFont, size: number, width: number) {
   return lines.slice(0, 4);
 }
 
-function slashDate(iso: string) {
+export function slashDate(iso: string) {
   const day = iso.slice(0, 10);
   const match = /^(\d{4})-(\d{2})-(\d{2})$/.exec(day);
   return match ? `${match[3]}/${match[2]}/${match[1]}` : "-";
@@ -76,7 +76,7 @@ function coveredDays(rows: SignupSheetRow[]) {
   return { from: days[0], to: days[days.length - 1] };
 }
 
-function drawMark(page: PDFPage, x: number, y: number) {
+export function drawMark(page: PDFPage, x: number, y: number) {
   page.drawRectangle({ x, y, width: 36, height: 36, color: FOREST });
   page.drawRectangle({ x: x + 7, y: y + 6, width: 5, height: 10, color: WHITE });
   page.drawRectangle({ x: x + 15, y: y + 6, width: 5, height: 16, color: WHITE });
