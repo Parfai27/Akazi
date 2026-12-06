@@ -419,14 +419,28 @@ function withMailSignups(bundle: KeptBundle): KeptBundle {
 
 /** Put saved signups, mail history, and reviewed openings back into the local database. */
 let appliedBundle: KeptBundle | null = null;
+let appliedJobs = "";
+
+/** Changes whenever roles are added to or removed from the local database. */
+function jobsSignature() {
+  const row = sqlite().prepare("SELECT COUNT(*) AS total, COALESCE(MAX(id), 0) AS last FROM jobs").get() as {
+    total: number;
+    last: number;
+  };
+  return `${row.total}:${row.last}`;
+}
 
 export async function restoreStudyRecords(): Promise<Set<string>> {
   if (!hookReady()) return new Set();
   try {
     const bundle = await loadBundle();
-    // The same kept copy was already written into the local database.
-    if (bundle === appliedBundle) return new Set(bundle.reviewed);
+    // Skip only when the same kept copy was already applied to the same set of roles. After a deploy the
+    // roles arrive after the first restore, and sent alerts can only be matched to them on a later one;
+    // skipping that made every matching role look unsent, so alerts went out again.
+    const jobsNow = jobsSignature();
+    if (bundle === appliedBundle && jobsNow === appliedJobs) return new Set(bundle.reviewed);
     appliedBundle = bundle;
+    appliedJobs = jobsNow;
     const merged = withMailSignups(bundle);
     applyBundle(merged);
     const saved = new Set(bundle.subscribers.map((person) => person.email.toLowerCase()));

@@ -8,6 +8,8 @@ import { staleCache } from "@/lib/stale-cache";
  */
 
 const BUCKET = "jobs";
+/** A key in the store's "seen" list, written once the history has been saved for the first time. */
+const STARTED_KEY = "jobs-history";
 /** Stay well under the 50,000-character cell limit of a spreadsheet-backed store. */
 const CHUNK_LIMIT = 40_000;
 
@@ -125,9 +127,18 @@ function chunk(jobs: ArchivedJob[], today: string) {
  */
 export async function syncJobArchive(readSources: Set<string>): Promise<string | null> {
   if (!hookReady()) return null;
-  const read = await readArchive();
-  // Writing without the current history would overwrite it, so a failed read stops here.
-  if (!read) return "History: the record store could not be read, so nothing was changed.";
+  let read = await readArchive();
+  let firstSave = false;
+  if (!read) {
+    // The store answers with an error for a list it has never held. Only when the marker says no history was
+    // ever saved is it safe to start one; otherwise a failed read must not overwrite what is there.
+    const seen = await readBucket("seen", 25_000);
+    if (!seen.ok || seen.rows.some((row) => row.key === STARTED_KEY)) {
+      return "History: the record store could not be read, so nothing was changed.";
+    }
+    read = { jobs: new Map(), payloads: new Map() };
+    firstSave = true;
+  }
 
   const today = new Date().toISOString().slice(0, 10);
   const merged = new Map(read.jobs);
@@ -184,8 +195,13 @@ export async function syncJobArchive(readSources: Set<string>): Promise<string |
   for (const key of read.payloads.keys()) {
     if (!records.has(key)) await forgetRecord(BUCKET, key);
   }
+  if (firstSave && written > 0) await saveRecord("seen", STARTED_KEY, today);
   archiveCache.clear();
-  const parts = [`History: ${merged.size} roles kept`, `${closedNow} closed this run`, `${written} records updated`];
+  const parts = [
+    `History: ${merged.size} roles kept${firstSave ? " (first save)" : ""}`,
+    `${closedNow} closed this run`,
+    `${written} records updated`,
+  ];
   if (failed > 0) parts.push(`${failed} records could not be saved`);
   return parts.join(", ");
 }
