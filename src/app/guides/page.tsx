@@ -31,7 +31,7 @@ export default function GuidesPage() {
         ))}
       </ul>
       <p>
-        The openings themselves are on the <Link className="font-medium text-forest underline-offset-4 hover:underline" href="/">board</Link>.
+        The openings themselves are on the <Link className="font-medium text-forest" href="/">board</Link>.
       </p>
     </ProsePage>
   );

@@ -76,11 +76,11 @@ export default function SalaryCalculatorPage() {
               <li>A remote role paid by a company abroad may be taxed differently. Check before you accept.</li>
             </ul>
             <p className="mt-4">
-              <Link href="/" className="font-semibold text-forest underline-offset-4 hover:underline">
+              <Link href="/" className="font-semibold text-forest">
                 Browse open roles
               </Link>
               {" · "}
-              <Link href="/guides/preparing-for-interviews" className="font-semibold text-forest underline-offset-4 hover:underline">
+              <Link href="/guides/preparing-for-interviews" className="font-semibold text-forest">
                 Preparing for interviews
               </Link>
             </p>

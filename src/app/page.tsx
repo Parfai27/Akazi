@@ -200,7 +200,7 @@ function BoardMarkup({ model, entrance = false }: { model: BoardModel; entrance?
             <>
               {" "}
               ·{" "}
-              <Link className="inline-flex items-center gap-1 font-medium text-forest underline-offset-4 hover:underline" href="/">
+              <Link className="inline-flex items-center gap-1 font-medium text-forest" href="/">
                 <CloseIcon className="size-3.5 shrink-0" />
                 Clear filters
               </Link>
@@ -351,7 +351,7 @@ async function HiringMarquee() {
           <Link
             href={`/companies/${company.slug}`}
             tabIndex={copy ? -1 : undefined}
-            className="inline-flex items-center gap-2.5 px-5 py-2.5 text-sm font-bold whitespace-nowrap text-ink hover:underline"
+            className="inline-flex items-center gap-2.5 px-5 py-2.5 text-sm font-bold whitespace-nowrap text-ink"
           >
             <CompanyMark name={company.name} website={company.website} size="sm" />
             {company.name}
@@ -512,7 +512,7 @@ function WorkSpotlight({ model }: { model: BoardModel }) {
         {filters.fn ? (
           <Link
             href={boardPath({ ...filters, fn: "", page: 1 })}
-            className="inline-flex items-center gap-1 text-sm font-semibold text-[#f5b942] underline-offset-4 hover:underline"
+            className="inline-flex items-center gap-1 text-sm font-semibold text-[#f5b942]"
           >
             <CloseIcon className="size-3.5 shrink-0" />
             Show all work

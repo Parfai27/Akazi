@@ -70,7 +70,7 @@ export function AlertTable({ rows }: { rows: AlertRow[] }) {
                     <Avatar name={row.name || row.email} />
                     <div className="min-w-0">
                       <p className="max-w-[16rem] truncate font-semibold text-ink">{row.name}</p>
-                      <a href={`mailto:${row.email}`} className="block max-w-[16rem] truncate text-xs text-forest underline-offset-4 hover:underline">
+                      <a href={`mailto:${row.email}`} className="block max-w-[16rem] truncate text-xs text-forest">
                         {row.email}
                       </a>
                     </div>

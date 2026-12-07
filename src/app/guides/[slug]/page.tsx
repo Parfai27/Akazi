@@ -30,11 +30,11 @@ export default async function GuidePage({ params }: { params: Promise<{ slug: st
     >
       <Body />
       <p className="pt-4">
-        <Link className="font-medium text-forest underline-offset-4 hover:underline" href="/guides">
+        <Link className="font-medium text-forest" href="/guides">
           All guides
         </Link>
         {" · "}
-        <Link className="font-medium text-forest underline-offset-4 hover:underline" href="/">
+        <Link className="font-medium text-forest" href="/">
           Back to openings
         </Link>
       </p>

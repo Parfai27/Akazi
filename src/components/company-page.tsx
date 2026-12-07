@@ -50,7 +50,7 @@ export function FeatureCard({
 
 export function MailLink({ className = "" }: { className?: string }) {
   return (
-    <a className={`font-semibold text-forest underline-offset-4 hover:underline ${className}`} href={`mailto:${CONTACT_EMAIL}`}>
+    <a className={`font-semibold text-forest   ${className}`} href={`mailto:${CONTACT_EMAIL}`}>
       {CONTACT_EMAIL}
     </a>
   );

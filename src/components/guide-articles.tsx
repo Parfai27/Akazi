@@ -6,7 +6,7 @@ const list = "list-disc space-y-2 pl-5";
 
 function A({ href, children }: { href: string; children: ReactNode }) {
   return (
-    <Link className="font-medium text-forest underline-offset-4 hover:underline" href={href}>
+    <Link className="font-medium text-forest" href={href}>
       {children}
     </Link>
   );

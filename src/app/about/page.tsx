@@ -113,7 +113,7 @@ export default async function AboutPage() {
               </p>
               <p>
                 A calmer starting point is the{" "}
-                <Link className="font-semibold text-forest underline-offset-4 hover:underline" href="/guides">
+                <Link className="font-semibold text-forest" href="/guides">
                   guides
                 </Link>{" "}
                 on a CV for this market, interviews, and remote work from Rwanda.
@@ -144,11 +144,11 @@ export default async function AboutPage() {
             <h2 className="text-2xl font-extrabold tracking-tight">Find your next role</h2>
             <p className="mt-2 text-sm leading-6 text-card/80">
               Browse what is open now on{" "}
-              <a className="font-semibold text-card underline-offset-4 hover:underline" href={CANONICAL_ORIGIN}>
+              <a className="font-semibold text-card" href={CANONICAL_ORIGIN}>
                 {CANONICAL_HOST}
               </a>
               , the official Akazi site. Questions, corrections, and takedown requests go to{" "}
-              <a className="font-semibold text-card underline-offset-4 hover:underline" href={`mailto:${CONTACT_EMAIL}`}>
+              <a className="font-semibold text-card" href={`mailto:${CONTACT_EMAIL}`}>
                 {CONTACT_EMAIL}
               </a>
               .

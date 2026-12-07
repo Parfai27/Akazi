@@ -105,7 +105,7 @@ export default async function JobPage({ params }: { params: Promise<Params> }) {
               <div className="min-w-0 flex-1">
                 <h1 className="text-2xl font-extrabold tracking-tight break-words text-ink sm:text-3xl">{job.title}</h1>
                 <p className="mt-1 text-sm font-semibold break-words">
-                  <Link href={`/companies/${data.companySlug}`} className="text-forest underline-offset-4 hover:underline">
+                  <Link href={`/companies/${data.companySlug}`} className="text-forest">
                     {job.company}
                   </Link>
                 </p>
@@ -161,17 +161,17 @@ export default async function JobPage({ params }: { params: Promise<Params> }) {
               ))}
             </ol>
             <p className="mt-4 text-sm leading-6 print:hidden">
-              <Link className="font-medium text-forest underline-offset-4 hover:underline" href="/guides/writing-a-cv-for-rwanda">
+              <Link className="font-medium text-forest" href="/guides/writing-a-cv-for-rwanda">
                 Writing a CV for Rwanda
               </Link>
               {" · "}
-              <Link className="font-medium text-forest underline-offset-4 hover:underline" href="/guides/preparing-for-interviews">
+              <Link className="font-medium text-forest" href="/guides/preparing-for-interviews">
                 Preparing for interviews
               </Link>
               {remoteGuide ? (
                 <>
                   {" · "}
-                  <Link className="font-medium text-forest underline-offset-4 hover:underline" href="/guides/remote-work-from-rwanda">
+                  <Link className="font-medium text-forest" href="/guides/remote-work-from-rwanda">
                     Remote work from Rwanda
                   </Link>
                 </>
@@ -294,7 +294,7 @@ function EmptyBoard() {
     <main className="mx-auto w-full max-w-2xl px-4 py-16">
       <h1 className="text-3xl font-extrabold tracking-tight">No openings yet</h1>
       <p className="mt-3 text-base leading-7 text-muted">Akazi has not listed any roles.</p>
-      <Link href="/" className="mt-6 inline-flex items-center gap-1 text-sm font-medium text-forest hover:underline">
+      <Link href="/" className="mt-6 inline-flex items-center gap-1 text-sm font-medium text-forest">
         <ArrowLeftIcon />
         Home
       </Link>
