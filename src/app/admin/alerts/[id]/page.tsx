@@ -23,7 +23,7 @@ export default async function SignupCvPage({ params }: { params: Promise<{ id: s
 
   return (
     <div className="grid gap-6">
-      <Link href="/admin/alerts" className="inline-flex w-fit items-center gap-1 text-sm font-semibold text-forest hover:underline">
+      <Link href="/admin/alerts" className="inline-flex w-fit items-center gap-1 text-sm font-semibold text-forest">
         <ChevronIcon direction="left" className="size-4" />
         Alert signups
       </Link>
@@ -52,7 +52,7 @@ export default async function SignupCvPage({ params }: { params: Promise<{ id: s
           <div className="min-w-0">
             <dt className="text-xs font-semibold tracking-[0.08em] text-sage-500 uppercase">Email</dt>
             <dd className="mt-1 truncate font-medium">
-              <a href={`mailto:${person.email}`} className="text-forest underline-offset-4 hover:underline">
+              <a href={`mailto:${person.email}`} className="text-forest">
                 {person.email}
               </a>
             </dd>

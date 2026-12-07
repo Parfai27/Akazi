@@ -18,7 +18,7 @@ import {
 import "./globals.css";
 
 const FOOTER_LINK =
-  "text-sm font-semibold text-card/90 underline-offset-4 hover:text-card hover:underline focus-visible:outline-card";
+  "text-sm font-semibold text-card/90 hover:text-card focus-visible:outline-card";
 
 function FooterColumn({ title, links }: { title: string; links: { href: string; label: string }[] }) {
   return (
@@ -92,7 +92,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
                       Our vision is a Rwanda where everyone can reach the work that fits them.
                     </p>
                     <a
-                      className="mt-3 inline-flex items-center gap-2 text-sm font-semibold break-all text-card underline-offset-4 hover:underline focus-visible:outline-card"
+                      className="mt-3 inline-flex items-center gap-2 text-sm font-semibold break-all text-card focus-visible:outline-card"
                       href={`mailto:${CONTACT_EMAIL}`}
                     >
                       <MailIcon />
@@ -131,7 +131,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
                       </a>
                     </div>
                   </div>
-                  <div className="grid min-w-0 grid-cols-2 gap-x-8 gap-y-8 sm:grid-cols-3 sm:gap-x-10">
+                  <div className="grid min-w-0 grid-cols-2 gap-x-8 gap-y-8 sm:gap-x-16">
                     <FooterColumn
                       title="Jobs"
                       links={[
@@ -142,16 +142,6 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
                         { href: "/companies", label: "Companies" },
                         { href: "/saved", label: "Saved jobs" },
                         { href: "/alerts", label: "Alerts" },
-                      ]}
-                    />
-                    <FooterColumn
-                      title="Resources"
-                      links={[
-                        { href: "/guides", label: "Guides" },
-                        { href: "/salary-calculator", label: "Salary calculator" },
-                        { href: "/guides/writing-a-cv-for-rwanda", label: "Writing a CV" },
-                        { href: "/guides/preparing-for-interviews", label: "Interviews" },
-                        { href: "/guides/remote-work-from-rwanda", label: "Remote work" },
                       ]}
                     />
                     <FooterColumn

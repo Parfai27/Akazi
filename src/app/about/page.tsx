@@ -102,7 +102,7 @@ export default async function AboutPage() {
             <FeatureCard icon={<SourceIcon />} title="Where listings come from">
               <p>
                 Sources include company boards, NGOs, and public institutions. The long advert on a job page is the
-                employer&apos;s text. The short summary, the apply notes, and the guides are written for Akazi.
+                employer&apos;s text. The short summary and the apply notes are written for Akazi.
               </p>
               <p>Always confirm the details on the employer&apos;s site before you apply.</p>
             </FeatureCard>
@@ -110,13 +110,6 @@ export default async function AboutPage() {
               <p>
                 Akazi is not an employer and not a recruitment agency. It does not take applications, charge a fee, or
                 promise that a listing will still be open tomorrow.
-              </p>
-              <p>
-                A calmer starting point is the{" "}
-                <Link className="font-semibold text-forest underline-offset-4 hover:underline" href="/guides">
-                  guides
-                </Link>{" "}
-                on a CV for this market, interviews, and remote work from Rwanda.
               </p>
             </FeatureCard>
           </div>
@@ -144,11 +137,11 @@ export default async function AboutPage() {
             <h2 className="text-2xl font-extrabold tracking-tight">Find your next role</h2>
             <p className="mt-2 text-sm leading-6 text-card/80">
               Browse what is open now on{" "}
-              <a className="font-semibold text-card underline-offset-4 hover:underline" href={CANONICAL_ORIGIN}>
+              <a className="font-semibold text-card" href={CANONICAL_ORIGIN}>
                 {CANONICAL_HOST}
               </a>
               , the official Akazi site. Questions, corrections, and takedown requests go to{" "}
-              <a className="font-semibold text-card underline-offset-4 hover:underline" href={`mailto:${CONTACT_EMAIL}`}>
+              <a className="font-semibold text-card" href={`mailto:${CONTACT_EMAIL}`}>
                 {CONTACT_EMAIL}
               </a>
               .

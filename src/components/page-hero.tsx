@@ -63,7 +63,7 @@ export function PageHero({
             <nav aria-label="Breadcrumb" className="akazi-rise">
               <ol className="flex flex-wrap items-center gap-x-2 gap-y-1 text-sm font-medium text-[#b9d3c8]">
                 <li>
-                  <Link href="/" className="hover:text-white hover:underline">
+                  <Link href="/" className="hover:text-white">
                     Home
                   </Link>
                 </li>
@@ -75,7 +75,7 @@ export function PageHero({
                         /
                       </span>
                       {crumb.href && !last ? (
-                        <Link href={crumb.href} className="inline-flex items-center gap-1 hover:text-white hover:underline">
+                        <Link href={crumb.href} className="inline-flex items-center gap-1 hover:text-white">
                           {crumb.icon}
                           {crumb.label}
                         </Link>

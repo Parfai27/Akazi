@@ -179,7 +179,7 @@ export function ChatWidget() {
                         <Link
                           href={`/jobs/${job.id}`}
                           onClick={() => setOpen(false)}
-                          className="font-medium break-words text-forest-deep underline-offset-4 hover:underline"
+                          className="font-medium break-words text-forest-deep"
                         >
                           {job.title}
                         </Link>

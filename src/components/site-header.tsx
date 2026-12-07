@@ -9,7 +9,6 @@ import { Logo } from "@/components/logo";
 const NAV = [
   { href: "/", label: "Openings", match: (path: string) => path === "/" || path.startsWith("/jobs") },
   { href: "/companies", label: "Companies", match: (path: string) => path.startsWith("/companies") },
-  { href: "/salary-calculator", label: "Salary", match: (path: string) => path === "/salary-calculator" },
   { href: "/saved", label: "Saved", match: (path: string) => path === "/saved" },
   { href: "/about", label: "About", match: (path: string) => path === "/about" },
 ] as const;

@@ -61,7 +61,7 @@ export default function PrivacyPage() {
           body: (
             <p>
               To ask about this data, or to stop email alerts, write to{" "}
-              <a className="font-semibold text-forest underline-offset-4 hover:underline" href={`mailto:${CONTACT_EMAIL}`}>
+              <a className="font-semibold text-forest" href={`mailto:${CONTACT_EMAIL}`}>
                 {CONTACT_EMAIL}
               </a>
               .
@@ -76,7 +76,7 @@ export default function PrivacyPage() {
               Some pages show advertisements from Google. Google may use a cookie to choose and measure those ads. You
               can read how Google uses data at{" "}
               <a
-                className="font-semibold break-all text-forest underline-offset-4 hover:underline"
+                className="font-semibold break-all text-forest"
                 href="https://policies.google.com/technologies/ads"
                 target="_blank"
                 rel="noopener noreferrer"

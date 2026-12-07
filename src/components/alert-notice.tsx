@@ -74,7 +74,7 @@ export function AlertNotice() {
         <Link
           href="/alerts"
           onClick={() => setOpen(false)}
-          className="mt-2 inline-flex font-extrabold underline decoration-2 underline-offset-4 hover:text-amber focus-visible:outline-card"
+          className="mt-2 inline-flex font-extrabold hover:text-amber focus-visible:outline-card"
         >
           Set up alerts
         </Link>

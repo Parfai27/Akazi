@@ -51,7 +51,7 @@ function JobRow({ job, onRemove, removeLabel }: { job: StoredJob; onRemove?: () 
   return (
     <li className="flex items-start gap-3 rounded-2xl border border-line bg-card p-4">
       <div className="min-w-0 flex-1">
-        <Link href={`/jobs/${job.id}`} className="font-bold break-words text-ink underline-offset-4 hover:text-forest hover:underline">
+        <Link href={`/jobs/${job.id}`} className="font-bold break-words text-ink hover:text-forest">
           {job.title}
         </Link>
         <p className="mt-1 text-sm font-semibold break-words text-forest">{job.company}</p>
@@ -106,7 +106,7 @@ export function RecentJobsList({ limit, compact = false }: { limit?: number; com
           <h2 id="recent-title" className="text-lg font-extrabold tracking-tight">
             Recently viewed
           </h2>
-          <Link href="/saved" className="text-sm font-semibold text-forest underline-offset-4 hover:underline">
+          <Link href="/saved" className="text-sm font-semibold text-forest">
             Saved and recent
           </Link>
         </div>

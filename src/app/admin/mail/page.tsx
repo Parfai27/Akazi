@@ -55,7 +55,7 @@ export default async function MailPage() {
           {rows.length === 0 ? (
             <EmptyState icon={<MailIcon className="size-6" />} title="No alert emails yet">
               Signups are listed under{" "}
-              <Link href="/admin/alerts" className="font-semibold text-forest underline-offset-4 hover:underline">
+              <Link href="/admin/alerts" className="font-semibold text-forest">
                 Alerts
               </Link>
               .

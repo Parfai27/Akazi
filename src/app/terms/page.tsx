@@ -96,11 +96,11 @@ export default function TermsPage() {
             <p>
               These terms can be updated by editing this page. The version you see here is the current one. Questions
               go to{" "}
-              <a className="font-semibold text-forest underline-offset-4 hover:underline" href={`mailto:${CONTACT_EMAIL}`}>
+              <a className="font-semibold text-forest" href={`mailto:${CONTACT_EMAIL}`}>
                 {CONTACT_EMAIL}
               </a>
               . The{" "}
-              <Link className="font-semibold text-forest underline-offset-4 hover:underline" href="/privacy">
+              <Link className="font-semibold text-forest" href="/privacy">
                 privacy page
               </Link>{" "}
               explains the data the site stores.

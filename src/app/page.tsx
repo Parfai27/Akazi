@@ -9,9 +9,10 @@ import { CountUp } from "@/components/count-up";
 import { HeroHills } from "@/components/hero-hills";
 import { JobCard } from "@/components/job-card";
 import { RecentJobsList } from "@/components/saved-jobs";
+import { RotatingWord } from "@/components/rotating-word";
 import { TimeAgo } from "@/components/time-ago";
 import { adConfig } from "@/lib/ads";
-import { boardPath, firstPageFilters, getBoard, getLastUpdate, listCompanies, normalizeFilters, type BoardModel, type JobFilters } from "@/lib/jobs";
+import { boardPath, getBoard, getLastUpdate, listCompanies, normalizeFilters, type BoardModel, type JobFilters } from "@/lib/jobs";
 import { JOB_FUNCTIONS, POSTED_WINDOWS, SHELVES } from "@/lib/organize";
 import { SITE_DESCRIPTION } from "@/lib/site";
 
@@ -26,12 +27,15 @@ export const metadata: Metadata = {
   },
 };
 
-/** The hero headline, one entry per masked word. "Rwanda" carries the amber accent; the full stop closes it up. */
-const HEADLINE: { text: string; accent?: boolean; end?: boolean }[] = [
+/**
+ * The hero headline, one entry per masked word. "Rwanda" carries the amber accent; the full stop closes it up.
+ * "role" flips through the other words people look for.
+ */
+const HEADLINE: { text: string; accent?: boolean; end?: boolean; rotate?: string[] }[] = [
   { text: "Find" },
   { text: "your" },
   { text: "next" },
-  { text: "role" },
+  { text: "role", rotate: ["role", "job", "internship", "career", "opportunity", "challenge", "team"] },
   { text: "in" },
   { text: "Rwanda", accent: true, end: true },
   { text: ".", end: true },
@@ -55,14 +59,23 @@ function filtersFrom(search: Search): JobFilters {
   });
 }
 
-export default async function Home({ searchParams }: { searchParams: Promise<Search> }) {
-  const initial = await getBoard(firstPageFilters());
+export default function Home({ searchParams }: { searchParams: Promise<Search> }) {
+  // The placeholder holds no data. A data-filled copy of the board here made the prebuilt shell differ from the
+  // per-visit render, so React threw the server HTML away and rebuilt the page in the browser (React error 419).
   return (
     <main>
-      <Suspense fallback={<BoardMarkup model={initial} />}>
+      <Suspense fallback={<BoardPlaceholder />}>
         <FilteredBoard searchParams={searchParams} />
       </Suspense>
     </main>
+  );
+}
+
+function BoardPlaceholder() {
+  return (
+    <div aria-hidden="true" className="akazi-terrain pb-16">
+      <div className="h-[640px] bg-linear-to-b from-[#081a15] via-[#0d2b24] to-[#14463a] sm:h-[720px]" />
+    </div>
   );
 }
 
@@ -71,8 +84,7 @@ async function FilteredBoard({ searchParams }: { searchParams: Promise<Search> }
   return <BoardMarkup model={model} entrance />;
 }
 
-/** `entrance` plays the hero's opening animation. Only the final, data-filled copy gets it, so the placeholder that
-    streams first never plays it and the hero rises in once, not twice. */
+/** `entrance` plays the hero's opening animation when the board replaces the placeholder. */
 function BoardMarkup({ model, entrance = false }: { model: BoardModel; entrance?: boolean }) {
   const filters = model.filters;
   const ads = adConfig();
@@ -120,7 +132,7 @@ function BoardMarkup({ model, entrance = false }: { model: BoardModel; entrance?
                         style={{ "--d": `${80 + index * 70}ms` } as CSSProperties}
                         className={`akazi-mask-in ${word.accent ? "text-[#f5b942]" : ""}`}
                       >
-                        {word.text}
+                        {word.rotate ? <RotatingWord words={word.rotate} /> : word.text}
                       </span>
                     </span>
                     {word.end ? null : " "}
@@ -200,7 +212,7 @@ function BoardMarkup({ model, entrance = false }: { model: BoardModel; entrance?
             <>
               {" "}
               ·{" "}
-              <Link className="inline-flex items-center gap-1 font-medium text-forest underline-offset-4 hover:underline" href="/">
+              <Link className="inline-flex items-center gap-1 font-medium text-forest" href="/">
                 <CloseIcon className="size-3.5 shrink-0" />
                 Clear filters
               </Link>
@@ -351,7 +363,7 @@ async function HiringMarquee() {
           <Link
             href={`/companies/${company.slug}`}
             tabIndex={copy ? -1 : undefined}
-            className="inline-flex items-center gap-2.5 px-5 py-2.5 text-sm font-bold whitespace-nowrap text-ink hover:underline"
+            className="inline-flex items-center gap-2.5 px-5 py-2.5 text-sm font-bold whitespace-nowrap text-ink"
           >
             <CompanyMark name={company.name} website={company.website} size="sm" />
             {company.name}
@@ -512,7 +524,7 @@ function WorkSpotlight({ model }: { model: BoardModel }) {
         {filters.fn ? (
           <Link
             href={boardPath({ ...filters, fn: "", page: 1 })}
-            className="inline-flex items-center gap-1 text-sm font-semibold text-[#f5b942] underline-offset-4 hover:underline"
+            className="inline-flex items-center gap-1 text-sm font-semibold text-[#f5b942]"
           >
             <CloseIcon className="size-3.5 shrink-0" />
             Show all work
