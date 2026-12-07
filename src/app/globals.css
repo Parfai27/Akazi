@@ -480,6 +480,29 @@ body {
   }
 }
 
+/* The flipping word in the home headline: each new word turns in from below, like a split-flap board. */
+@keyframes akazi-flip-kf {
+  from {
+    opacity: 0;
+    transform: perspective(600px) translateY(45%) rotateX(-80deg);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+.akazi-flip {
+  transform-origin: 50% 100%;
+  animation: akazi-flip-kf 0.55s cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .akazi-flip {
+    animation: none;
+  }
+}
+
 .akazi-hero-enter .akazi-mask-in {
   animation: akazi-mask-kf 0.9s cubic-bezier(0.16, 1, 0.3, 1) var(--d, 0ms) both;
 }

@@ -9,6 +9,7 @@ import { CountUp } from "@/components/count-up";
 import { HeroHills } from "@/components/hero-hills";
 import { JobCard } from "@/components/job-card";
 import { RecentJobsList } from "@/components/saved-jobs";
+import { RotatingWord } from "@/components/rotating-word";
 import { TimeAgo } from "@/components/time-ago";
 import { adConfig } from "@/lib/ads";
 import { boardPath, firstPageFilters, getBoard, getLastUpdate, listCompanies, normalizeFilters, type BoardModel, type JobFilters } from "@/lib/jobs";
@@ -26,12 +27,15 @@ export const metadata: Metadata = {
   },
 };
 
-/** The hero headline, one entry per masked word. "Rwanda" carries the amber accent; the full stop closes it up. */
-const HEADLINE: { text: string; accent?: boolean; end?: boolean }[] = [
+/**
+ * The hero headline, one entry per masked word. "Rwanda" carries the amber accent; the full stop closes it up.
+ * "role" flips through the other words people look for.
+ */
+const HEADLINE: { text: string; accent?: boolean; end?: boolean; rotate?: string[] }[] = [
   { text: "Find" },
   { text: "your" },
   { text: "next" },
-  { text: "role" },
+  { text: "role", rotate: ["role", "job", "internship", "career", "opportunity", "challenge", "team"] },
   { text: "in" },
   { text: "Rwanda", accent: true, end: true },
   { text: ".", end: true },
@@ -120,7 +124,7 @@ function BoardMarkup({ model, entrance = false }: { model: BoardModel; entrance?
                         style={{ "--d": `${80 + index * 70}ms` } as CSSProperties}
                         className={`akazi-mask-in ${word.accent ? "text-[#f5b942]" : ""}`}
                       >
-                        {word.text}
+                        {word.rotate ? <RotatingWord words={word.rotate} /> : word.text}
                       </span>
                     </span>
                     {word.end ? null : " "}
