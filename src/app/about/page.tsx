@@ -102,7 +102,7 @@ export default async function AboutPage() {
             <FeatureCard icon={<SourceIcon />} title="Where listings come from">
               <p>
                 Sources include company boards, NGOs, and public institutions. The long advert on a job page is the
-                employer&apos;s text. The short summary, the apply notes, and the guides are written for Akazi.
+                employer&apos;s text. The short summary and the apply notes are written for Akazi.
               </p>
               <p>Always confirm the details on the employer&apos;s site before you apply.</p>
             </FeatureCard>
@@ -110,13 +110,6 @@ export default async function AboutPage() {
               <p>
                 Akazi is not an employer and not a recruitment agency. It does not take applications, charge a fee, or
                 promise that a listing will still be open tomorrow.
-              </p>
-              <p>
-                A calmer starting point is the{" "}
-                <Link className="font-semibold text-forest" href="/guides">
-                  guides
-                </Link>{" "}
-                on a CV for this market, interviews, and remote work from Rwanda.
               </p>
             </FeatureCard>
           </div>

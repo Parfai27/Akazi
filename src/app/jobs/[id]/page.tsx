@@ -44,7 +44,7 @@ export async function generateMetadata({ params }: { params: Promise<Params> }):
     title,
     description: data.metaDescription,
     alternates: { canonical: `/jobs/${id}` },
-    // Listings summarise other employers' adverts, so search engines index the board and guides instead.
+    // Listings summarise other employers' adverts, so search engines index the board and Akazi's own pages instead.
     robots: { index: false, follow: true },
     openGraph: {
       title,
@@ -70,7 +70,6 @@ export default async function JobPage({ params }: { params: Promise<Params> }) {
   const fn = jobFunction(job.title);
   const showLocation = Boolean(job.location && !/^(remote|hybrid|on-?site)$/i.test(job.location.trim()));
   const where = showLocation ? job.location : place;
-  const remoteGuide = job.workMode === "remote";
   const stored: StoredJob = { id: job.publicId, title: job.title, company: job.company, where, deadline: data.deadline };
   const moreLikeThis = boardPath({ ...firstPageFilters(), fn, shelf: shelfOf(job) });
 
@@ -160,23 +159,6 @@ export default async function JobPage({ params }: { params: Promise<Params> }) {
                 <li key={tip}>{tip}</li>
               ))}
             </ol>
-            <p className="mt-4 text-sm leading-6 print:hidden">
-              <Link className="font-medium text-forest" href="/guides/writing-a-cv-for-rwanda">
-                Writing a CV for Rwanda
-              </Link>
-              {" · "}
-              <Link className="font-medium text-forest" href="/guides/preparing-for-interviews">
-                Preparing for interviews
-              </Link>
-              {remoteGuide ? (
-                <>
-                  {" · "}
-                  <Link className="font-medium text-forest" href="/guides/remote-work-from-rwanda">
-                    Remote work from Rwanda
-                  </Link>
-                </>
-              ) : null}
-            </p>
           </section>
 
           <section className="mt-6 rounded-2xl border border-line bg-card p-5">

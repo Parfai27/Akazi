@@ -131,7 +131,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
                       </a>
                     </div>
                   </div>
-                  <div className="grid min-w-0 grid-cols-2 gap-x-8 gap-y-8 sm:grid-cols-3 sm:gap-x-10">
+                  <div className="grid min-w-0 grid-cols-2 gap-x-8 gap-y-8 sm:gap-x-16">
                     <FooterColumn
                       title="Jobs"
                       links={[
@@ -142,14 +142,6 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
                         { href: "/companies", label: "Companies" },
                         { href: "/saved", label: "Saved jobs" },
                         { href: "/alerts", label: "Alerts" },
-                      ]}
-                    />
-                    <FooterColumn
-                      title="Resources"
-                      links={[
-                        { href: "/guides", label: "Guides" },
-                        { href: "/guides/writing-a-cv-for-rwanda", label: "Writing a CV" },
-                        { href: "/guides/remote-work-from-rwanda", label: "Remote work" },
                       ]}
                     />
                     <FooterColumn
