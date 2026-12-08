@@ -111,16 +111,27 @@ export async function storeFile(name: string, filename: string, mime: string, by
   }
 }
 
-export async function readStoredFile(name: string): Promise<Buffer | null> {
-  if (!hookReady()) return null;
+/** "missing" when the store answers that no such file exists; "failed" when it could not be asked or broke. */
+export async function readStoredFile(
+  name: string,
+): Promise<{ state: "found"; bytes: Buffer } | { state: "missing" } | { state: "failed" }> {
+  if (!hookReady()) return { state: "failed" };
   try {
-    const reply = await postHook({ kind: "cv-read", email: name }, 45_000);
+    const response = await fetch(process.env.MAIL_HOOK_URL!, {
+      method: "POST",
+      headers: { "Content-Type": "text/plain;charset=utf-8" },
+      body: JSON.stringify({ secret: process.env.MAIL_HOOK_SECRET, kind: "cv-read", email: name }),
+      redirect: "follow",
+      signal: AbortSignal.timeout(45_000),
+    });
+    const reply = await response.text();
+    if (!response.ok) return { state: "failed" };
+    if (reply.trim() === "no") return { state: "missing" };
     const lines = reply.split("\n");
-    if (lines[1] !== "stored" || lines.length < 5) return null;
-    const bytes = Buffer.from(lines.slice(4).join("\n"), "base64");
-    return bytes.length > 0 ? bytes : null;
+    if (lines[0] !== "ok" || lines[1] !== "stored" || lines.length < 5) return { state: "failed" };
+    return { state: "found", bytes: Buffer.from(lines.slice(4).join("\n"), "base64") };
   } catch {
-    return null;
+    return { state: "failed" };
   }
 }
 
