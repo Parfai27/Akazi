@@ -2,7 +2,7 @@ import { randomBytes } from "node:crypto";
 import fs from "node:fs";
 import path from "node:path";
 import { AsyncResource } from "node:async_hooks";
-import { forgetRecord, hookReady, readBucket, saveRecord } from "@/lib/record-log";
+import { forgetRecord, hookReady, readBucket, saveRecord, saveRecordExplained } from "@/lib/record-log";
 
 /**
  * Advertisers' flyers: an image, a link, a format and the days it runs. The lasting record store keeps them across
@@ -56,7 +56,7 @@ export type FlyerStatus = "live" | "scheduled" | "ended" | "paused";
 
 const META_BUCKET = "flyers";
 const STATS_BUCKET = "flyer-stats";
-const CHUNK = 40_000;
+const CHUNK = 20_000;
 const LOCAL_DIR = path.join(process.cwd(), "data", "flyers");
 const LOCAL_INDEX = path.join(LOCAL_DIR, "index.json");
 const LOCAL_STATS = path.join(LOCAL_DIR, "stats.json");
@@ -262,10 +262,15 @@ export async function addFlyer(input: NewFlyer): Promise<{ ok: true; id: string 
 
   if (hookReady()) {
     for (let index = 0; index < chunks; index += 1) {
-      const saved = await saveRecord(imageBucket(id), String(index), encoded.slice(index * CHUNK, (index + 1) * CHUNK));
-      if (!saved) {
+      const piece = encoded.slice(index * CHUNK, (index + 1) * CHUNK);
+      let saved = await saveRecordExplained(imageBucket(id), String(index), piece);
+      if (!saved.ok) saved = await saveRecordExplained(imageBucket(id), String(index), piece);
+      if (!saved.ok) {
         for (let undo = 0; undo < index; undo += 1) await forgetRecord(imageBucket(id), String(undo));
-        return { ok: false, error: "The record store did not accept the image. Nothing was saved; try again in a minute." };
+        return {
+          ok: false,
+          error: `The record store did not accept part ${index + 1} of ${chunks} of the image (${saved.why}). Nothing was saved; try again in a minute.`,
+        };
       }
     }
     if (!(await saveRecord(META_BUCKET, id, JSON.stringify(flyer)))) {
