@@ -94,23 +94,42 @@ export async function saveRecord(bucket: string, key: string, payload: string) {
 }
 
 /** The old mail log stored one row per role and filled the only lasting store. */
-/** Like saveRecord, but says why the store refused, for the staff console. */
-export async function saveRecordExplained(bucket: string, key: string, payload: string, timeoutMs = 30_000) {
-  if (!hookReady()) return { ok: false as const, why: "The record store is not set up." };
+/**
+ * Files too large for a record (flyer images) go in the store's Drive folder, through the same calls as uploaded CVs.
+ * The store names each file by `name`, so names must not look like an email address.
+ */
+export async function storeFile(name: string, filename: string, mime: string, bytes: Uint8Array) {
+  if (!hookReady()) return false;
   try {
-    const response = await fetch(process.env.MAIL_HOOK_URL!, {
-      method: "POST",
-      headers: { "Content-Type": "text/plain;charset=utf-8" },
-      body: JSON.stringify({ secret: process.env.MAIL_HOOK_SECRET, kind: "record", bucket, key, payload }),
-      redirect: "follow",
-      signal: AbortSignal.timeout(timeoutMs),
-    });
-    const reply = (await response.text()).trim();
-    if (response.ok && reply.startsWith("ok")) return { ok: true as const, why: "" };
-    const text = reply.replace(/<[^>]*>/g, " ").replace(/\s+/g, " ").trim().slice(0, 160);
-    return { ok: false as const, why: `HTTP ${response.status}${text ? `: ${text}` : ""}` };
-  } catch (error) {
-    return { ok: false as const, why: error instanceof Error ? error.name : "request failed" };
+    const reply = await postHook(
+      { kind: "cv", email: name, filename, mime, data: Buffer.from(bytes).toString("base64") },
+      45_000,
+    );
+    return reply.includes("stored");
+  } catch {
+    return false;
+  }
+}
+
+export async function readStoredFile(name: string): Promise<Buffer | null> {
+  if (!hookReady()) return null;
+  try {
+    const reply = await postHook({ kind: "cv-read", email: name }, 45_000);
+    const lines = reply.split("\n");
+    if (lines[1] !== "stored" || lines.length < 5) return null;
+    const bytes = Buffer.from(lines.slice(4).join("\n"), "base64");
+    return bytes.length > 0 ? bytes : null;
+  } catch {
+    return null;
+  }
+}
+
+export async function forgetStoredFile(name: string) {
+  if (!hookReady()) return;
+  try {
+    await postHook({ kind: "cv-forget", email: name }, 12_000);
+  } catch {
+    // An orphaned file only takes space in the Drive folder.
   }
 }
 
