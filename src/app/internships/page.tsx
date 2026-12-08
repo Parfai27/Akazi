@@ -1,7 +1,10 @@
 import Link from "next/link";
+import { connection } from "next/server";
+import { Suspense } from "react";
 import { HeroStat, PageHero } from "@/components/page-hero";
 import { BellIcon, BriefcaseIcon } from "@/components/icons";
 import { JobCard } from "@/components/job-card";
+import { FlyerSlot } from "@/components/flyer-slot";
 import { PartnerCard } from "@/components/partner-card";
 import { getInternships } from "@/lib/jobs";
 import { SHELVES } from "@/lib/organize";
@@ -29,11 +32,24 @@ const TIPS = [
   },
 ];
 
-export default async function InternshipsPage() {
+export default function InternshipsPage() {
+  // Rendered per visit, like the board: a prebuilt copy around the sponsored place made React rebuild the whole
+  // page in the browser. The placeholder holds no data.
+  return (
+    <main className="akazi-terrain pb-16">
+      <Suspense fallback={<div aria-hidden="true" className="h-[420px] bg-linear-to-b from-[#081a15] via-[#0d2b24] to-[#14463a]" />}>
+        <InternshipsContent />
+      </Suspense>
+    </main>
+  );
+}
+
+async function InternshipsContent() {
+  await connection();
   const { cards, total, companies, shelves } = await getInternships();
 
   return (
-    <main className="akazi-terrain pb-16">
+    <>
       <PageHero
         crumbs={[{ label: "Internships", icon: <BriefcaseIcon /> }]}
         photo={{ src: "/people/work-education.jpg", position: "center 35%" }}
@@ -75,10 +91,16 @@ export default async function InternshipsPage() {
           </ul>
         )}
 
-        <div className="mt-10 grid gap-4 md:grid-cols-2">
-          <PartnerCard id="ks-applications" />
-          <PartnerCard id="sovira-tech" />
-        </div>
+        <FlyerSlot
+          kind="wide"
+          className="mt-10"
+          fallback={
+            <div className="mt-10 grid gap-4 md:grid-cols-2">
+              <PartnerCard id="ks-applications" />
+              <PartnerCard id="sovira-tech" />
+            </div>
+          }
+        />
 
         <section aria-labelledby="tips-heading" className="mt-14">
           <h2 id="tips-heading" className="akazi-wipe text-2xl font-extrabold tracking-tight">
@@ -102,6 +124,6 @@ export default async function InternshipsPage() {
           Get email alerts for new roles
         </Link>
       </div>
-    </main>
+    </>
   );
 }

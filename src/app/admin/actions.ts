@@ -5,6 +5,7 @@ import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
 import { db, sqlite } from "@/db";
 import { jobs, notifications, subscribers } from "@/db/schema";
+import { removeFlyer, setFlyerPaused } from "@/lib/flyers";
 import { forgetSubscriber, rememberReviewed } from "@/lib/record-log";
 import { ADMIN_COOKIE, adminPassword, isAdmin, passwordsMatch, sessionToken } from "@/lib/admin-auth";
 
@@ -51,4 +52,19 @@ export async function removeSubscriber(formData: FormData) {
   db.delete(subscribers).where(eq(subscribers.id, id)).run();
   if (person) await forgetSubscriber(person.email);
   redirect("/admin/alerts");
+}
+
+export async function toggleFlyer(formData: FormData) {
+  if (!(await isAdmin())) redirect("/admin");
+  const id = String(formData.get("id") ?? "");
+  const paused = formData.get("paused") === "1";
+  const ok = await setFlyerPaused(id, paused);
+  redirect(ok ? "/admin/flyers" : `/admin/flyers?error=${encodeURIComponent("That change was not saved. Try again.")}`);
+}
+
+export async function deleteFlyer(formData: FormData) {
+  if (!(await isAdmin())) redirect("/admin");
+  const id = String(formData.get("id") ?? "");
+  await removeFlyer(id);
+  redirect("/admin/flyers");
 }

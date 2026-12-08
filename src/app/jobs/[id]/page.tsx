@@ -20,6 +20,7 @@ import { JobAssistant } from "@/components/job-assistant";
 import { JobActions } from "@/components/job-extras";
 import { DeadlineMeter, FactChip, JobMap } from "@/components/job-facts";
 import { JobShare } from "@/components/job-share";
+import { FlyerSlot } from "@/components/flyer-slot";
 import { PartnerCard } from "@/components/partner-card";
 import { JobViewers } from "@/components/job-viewers";
 import { SaveJobButton, ViewedTracker } from "@/components/saved-jobs";
@@ -207,8 +208,12 @@ export default async function JobPage({ params }: { params: Promise<Params> }) {
             </div>
           </div>
 
-          {/* Students reading an internship are the likeliest scholarship applicants. */}
-          <PartnerCard id={isInternship(job.title) ? "ks-applications" : "sovira-tech"} />
+          {/* A booked portrait flyer, else a partner card. Students reading an internship are the likeliest
+              scholarship applicants. */}
+          <FlyerSlot
+            kind="portrait"
+            fallback={<PartnerCard id={isInternship(job.title) ? "ks-applications" : "sovira-tech"} />}
+          />
 
           {data.related.length > 0 ? (
             <section aria-labelledby="similar-title" className="rounded-2xl border border-line bg-card p-5 print:hidden">
