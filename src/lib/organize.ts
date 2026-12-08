@@ -107,6 +107,17 @@ export function compareOpenings<T extends Dated>(a: T, b: T) {
   return left - right;
 }
 
+/**
+ * Internships, apprenticeships, trainee and graduate schemes. "Internal" and "international" do not count, and
+ * "Graduate" only counts at the start of a title ("Graduate Software Engineer", not "Post Graduate Admissions").
+ */
+const INTERNSHIP_PATTERN =
+  /\b(intern|interns|internships?|trainees?|traineeships?|apprentices?|apprenticeships?|industrial attachments?|attach[eé]s?|young talent|graduate (programme|program|scheme|trainee)s?)\b|^\s*graduate\b/i;
+
+export function isInternship(title: string) {
+  return INTERNSHIP_PATTERN.test(title);
+}
+
 export type JobLevel = "intern" | "junior" | "mid" | "senior" | "manager" | "director";
 
 export const JOB_LEVELS: { id: JobLevel; label: string }[] = [
@@ -119,11 +130,11 @@ export const JOB_LEVELS: { id: JobLevel; label: string }[] = [
 ];
 
 const LEVEL_RULES: { id: JobLevel; pattern: RegExp }[] = [
-  { id: "intern", pattern: /\b(intern(ship)?s?|trainees?|apprentice\w*|attach[eé]s?|graduate programme|volunteers?)\b/i },
+  { id: "intern", pattern: INTERNSHIP_PATTERN },
   { id: "director", pattern: /\b(directors?|heads? of|chief|vp|vice president|country representative)\b/i },
   { id: "manager", pattern: /\b(managers?|lead|leads|supervisors?|coordinators?|team leader)\b/i },
   { id: "senior", pattern: /\b(senior|sr\.?|principal|staff|expert)\b/i },
-  { id: "junior", pattern: /\b(junior|jr\.?|assistants?|associates?|entry[- ]level|officer ii|clerks?)\b/i },
+  { id: "junior", pattern: /\b(junior|jr\.?|assistants?|associates?|entry[- ]level|officer ii|clerks?|volunteers?)\b/i },
 ];
 
 /** A best guess from the title; titles without a cue count as mid level. */

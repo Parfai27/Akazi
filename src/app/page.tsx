@@ -8,6 +8,7 @@ import { CompanyMark } from "@/components/company-mark";
 import { CountUp } from "@/components/count-up";
 import { HeroHills } from "@/components/hero-hills";
 import { JobCard } from "@/components/job-card";
+import { PartnerCard } from "@/components/partner-card";
 import { RecentJobsList } from "@/components/saved-jobs";
 import { RotatingWord } from "@/components/rotating-word";
 import { TimeAgo } from "@/components/time-ago";
@@ -161,7 +162,7 @@ function BoardMarkup({ model, entrance = false }: { model: BoardModel; entrance?
         </>
       )}
       <div className="mx-auto w-full max-w-6xl px-4 sm:px-6">
-        <div className="akazi-reveal grid gap-3 pt-8 sm:grid-cols-3">
+        <div className={`akazi-reveal grid gap-3 pt-8 ${model.internshipCount > 0 ? "sm:grid-cols-2 lg:grid-cols-4" : "sm:grid-cols-3"}`}>
           {SHELVES.map((shelf) => {
             const selected = filters.shelf === shelf.id;
             const count = model.shelfCounts[shelf.id];
@@ -180,6 +181,19 @@ function BoardMarkup({ model, entrance = false }: { model: BoardModel; entrance?
               </Link>
             );
           })}
+          {model.internshipCount > 0 ? (
+            <Link
+              href="/internships"
+              className="rounded-2xl border border-[#f5b942] bg-[#fff6dd] px-5 py-5 text-ink hover:border-ink"
+            >
+              <CountUp
+                value={model.internshipCount}
+                className="block text-3xl font-extrabold leading-none tracking-tight tabular-nums"
+              />
+              <span className="mt-2 block text-sm font-semibold">Internships</span>
+              <span className="mt-1 block text-xs text-muted">Trainee and graduate programmes too</span>
+            </Link>
+          ) : null}
         </div>
 
         <WorkSpotlight model={model} />
@@ -204,6 +218,13 @@ function BoardMarkup({ model, entrance = false }: { model: BoardModel; entrance?
         </div>
 
         {filtering ? null : <RecentJobsList limit={6} compact />}
+
+        {filtering ? null : (
+          <div className="mt-8 grid gap-4 md:grid-cols-2">
+            <PartnerCard id="ks-applications" />
+            <PartnerCard id="sovira-tech" />
+          </div>
+        )}
 
         <p className="mt-8 text-sm text-muted">
           {model.total} open {model.total === 1 ? "role" : "roles"}

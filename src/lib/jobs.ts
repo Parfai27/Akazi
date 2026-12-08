@@ -11,6 +11,7 @@ import {
   daysLeft,
   deadlineKind,
   deadlineOpen,
+  isInternship,
   jobFunction,
   postedRecently,
   postedWithin,
@@ -52,6 +53,8 @@ export type BoardModel = {
   postedCounts: Record<number, number>;
   shelfCounts: Record<Shelf, number>;
   functionCounts: Record<JobFunction, number>;
+  /** Open internships across the whole board, for the link to /internships. */
+  internshipCount: number;
 };
 
 export type RelatedCard = BoardCard & { fresh: boolean };
@@ -255,6 +258,7 @@ async function readBoard(filters: JobFilters): Promise<BoardModel> {
     postedCounts,
     shelfCounts,
     functionCounts,
+    internshipCount: active.filter((job) => isInternship(job.title)).length,
   };
 }
 
@@ -438,4 +442,22 @@ async function readCompanyPage(slug: string): Promise<CompanyPageData | null> {
   const shelves: Record<Shelf, number> = { kigali: 0, country: 0, remote: 0 };
   for (const job of list) shelves[shelfOf(job)] += 1;
   return { ...summarize(name, list), cards: [...list].sort(compareOpenings).map(toCard), functions, shelves };
+}
+
+export type InternshipsPageData = {
+  cards: BoardCard[];
+  total: number;
+  companies: number;
+  shelves: Record<Shelf, number>;
+};
+
+/** Every open internship, apprenticeship, trainee and graduate scheme, newest first. */
+export async function getInternships(): Promise<InternshipsPageData> {
+  "use cache";
+  cacheLife("hours");
+  cacheTag("jobs");
+  const list = listedOpenJobs().filter((job) => isInternship(job.title)).sort(compareOpenings);
+  const shelves: Record<Shelf, number> = { kigali: 0, country: 0, remote: 0 };
+  for (const job of list) shelves[shelfOf(job)] += 1;
+  return { cards: list.map(toCard), total: list.length, companies: new Set(list.map((job) => job.company)).size, shelves };
 }
