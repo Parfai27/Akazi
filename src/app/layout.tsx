@@ -139,6 +139,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
                         { href: "/?shelf=kigali", label: "Kigali" },
                         { href: "/?shelf=country", label: "Elsewhere" },
                         { href: "/?shelf=remote", label: "Remote" },
+                        { href: "/internships", label: "Internships" },
                         { href: "/companies", label: "Companies" },
                         { href: "/saved", label: "Saved jobs" },
                         { href: "/alerts", label: "Alerts" },

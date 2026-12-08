@@ -1,10 +1,14 @@
 import * as cheerio from "cheerio";
 import { htmlToText } from "../html-text";
+import { isInternship } from "../organize";
 import { safeHttpUrl } from "../url";
 import { fetchText, sleep } from "./http";
 import type { RawJob } from "./types";
 
 const SEARCH = "https://www.linkedin.com/jobs-guest/jobs/api/seeMoreJobPostings/search";
+
+/** Extra searches for early-career roles, which rarely make the first pages of the general Rwanda search. */
+const INTERNSHIP_KEYWORDS = ["internship", "intern", "trainee", "apprentice", "graduate program"];
 
 type ListedJob = RawJob & { companySlug: string };
 
@@ -107,6 +111,33 @@ export async function readLinkedIn(): Promise<RawJob[]> {
     await sleep(200);
   }
   if (listed.length === 0) throw new Error("LinkedIn returned no jobs");
+
+  // Keyword searches also return ordinary jobs, so only internship titles are kept from them. LinkedIn starts
+  // refusing the employer and advert lookups below after a while, so internships go to the front of the queue.
+  const early: ListedJob[] = listed.filter((job) => isInternship(job.title));
+  for (const keywords of INTERNSHIP_KEYWORDS) {
+    for (let start = 0; start < 30; start += 10) {
+      const url = new URL(SEARCH);
+      url.searchParams.set("keywords", keywords);
+      url.searchParams.set("location", "Rwanda");
+      url.searchParams.set("start", String(start));
+      await sleep(400);
+      let page: ListedJob[] = [];
+      try {
+        page = jobsFrom(await fetchText(url.toString(), "text/html"));
+      } catch {
+        break;
+      }
+      if (page.length === 0) break;
+      for (const job of page) {
+        if (seen.has(job.externalId) || !isInternship(job.title)) continue;
+        seen.add(job.externalId);
+        early.push(job);
+      }
+    }
+  }
+  const earlyIds = new Set(early.map((job) => job.externalId));
+  listed.splice(0, listed.length, ...early, ...listed.filter((job) => !earlyIds.has(job.externalId)));
 
   const websites = new Map<string, string | null>();
   let blocked = false;
