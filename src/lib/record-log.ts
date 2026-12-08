@@ -1,3 +1,4 @@
+import { AsyncResource } from "node:async_hooks";
 import { sqlite } from "@/db";
 import { staleCache } from "@/lib/stale-cache";
 
@@ -75,12 +76,6 @@ export async function readBucket(bucket: string, timeoutMs = 20_000): Promise<{ 
   } catch {
     return { ok: false };
   }
-}
-
-async function listBucket(bucket: string) {
-  const result = await readBucket(bucket);
-  if (!result.ok) throw new Error("record list failed");
-  return result.rows;
 }
 
 export async function saveRecord(bucket: string, key: string, payload: string) {
@@ -503,31 +498,110 @@ export async function restoreStudyRecords(): Promise<Set<string>> {
   }
 }
 
-async function fetchViewers(): Promise<Map<string, string[]>> {
-  const rows = await listBucket("views");
+// ---- Who viewed each role ----------------------------------------------------------------------------------------
+//
+// Viewers are one file in the store's Drive folder. They used to be one record per role in the store's "views" list,
+// which filled its small record space until signups could not be saved; any such records still there are folded into
+// the file and then deleted, in the background, to give that space back.
+
+const VIEWS_FILE = "job-views";
+const VIEWS_FLUSH_MS = 60_000;
+
+type ViewState = {
+  map: Map<string, string[]> | null;
+  loading: Promise<Map<string, string[]> | null> | null;
+  dirty: boolean;
+  timer: NodeJS.Timeout | null;
+  clearing: boolean;
+};
+const viewState: ViewState = ((globalThis as { __akaziViews?: ViewState }).__akaziViews ??= {
+  map: null,
+  loading: null,
+  dirty: false,
+  timer: null,
+  clearing: false,
+});
+const viewContext = new AsyncResource("job-views");
+
+function cleanViewers(value: unknown) {
+  if (!Array.isArray(value)) return [];
+  return value.filter((item): item is string => typeof item === "string" && /^[a-f0-9]{32}$/.test(item));
+}
+
+async function writeViews(map: Map<string, string[]>) {
+  const bytes = Buffer.from(JSON.stringify({ views: Object.fromEntries(map) }), "utf8");
+  return storeFile(VIEWS_FILE, "job-views.json", "application/json", bytes);
+}
+
+/** Deletes the old per-role records one by one, after their viewers are safely in the file. */
+function clearOldViewRecords(keys: string[]) {
+  if (viewState.clearing || keys.length === 0) return;
+  viewState.clearing = true;
+  viewContext.runInAsyncScope(() => {
+    void (async () => {
+      for (const key of keys) await forgetRecord("views", key);
+    })().finally(() => {
+      viewState.clearing = false;
+    });
+  });
+}
+
+async function readViews(): Promise<Map<string, string[]> | null> {
+  const file = await readStoredFile(VIEWS_FILE);
+  if (file.state === "failed") return null;
   const map = new Map<string, string[]>();
-  for (const row of rows) {
+  if (file.state === "found") {
     try {
-      const parsed = JSON.parse(row.payload) as unknown;
-      if (!Array.isArray(parsed)) continue;
-      const people = parsed.filter((item): item is string => typeof item === "string" && /^[a-f0-9]{32}$/.test(item));
-      map.set(row.key, people);
+      const views = (JSON.parse(file.bytes.toString("utf8")) as { views?: Record<string, unknown> }).views ?? {};
+      for (const [key, people] of Object.entries(views)) map.set(key, cleanViewers(people));
     } catch {
-      // Skip a damaged row.
+      // Saving over a damaged file would lose every count, so treat it as out of reach.
+      return null;
     }
+  }
+  const old = await readBucket("views");
+  if (old.ok && old.rows.length > 0) {
+    for (const row of old.rows) {
+      try {
+        const people = new Set([...(map.get(row.key) ?? []), ...cleanViewers(JSON.parse(row.payload))]);
+        map.set(row.key, [...people].slice(0, 5000));
+      } catch {
+        // Skip a damaged row.
+      }
+    }
+    if (await writeViews(map)) clearOldViewRecords(old.rows.map((row) => row.key));
   }
   return map;
 }
 
-const viewerCache = staleCache(fetchViewers, { freshMs: 60_000, keepMs: 30 * 60_000 });
-
-function invalidateViewers() {
-  viewerCache.clear();
-}
-
 async function loadViewers(): Promise<Map<string, string[]>> {
   if (!hookReady()) return new Map();
-  return viewerCache.get();
+  if (viewState.map) return viewState.map;
+  viewState.loading ??= readViews().finally(() => {
+    viewState.loading = null;
+  });
+  const map = await viewState.loading;
+  if (!map) throw new Error("viewers unavailable");
+  viewState.map ??= map;
+  return viewState.map;
+}
+
+async function flushViews() {
+  viewState.timer = null;
+  if (!viewState.dirty || !viewState.map) return;
+  viewState.dirty = false;
+  if (!(await writeViews(viewState.map))) {
+    viewState.dirty = true;
+    scheduleViewFlush();
+  }
+}
+
+function scheduleViewFlush() {
+  if (viewState.timer) return;
+  viewContext.runInAsyncScope(() => {
+    viewState.timer = setTimeout(() => void flushViews().catch(() => {}), VIEWS_FLUSH_MS);
+    viewState.timer.unref?.();
+  });
 }
 
 /** Viewer counts for every role at once, keyed by viewKey. Null when the kept log is unavailable. */
@@ -557,11 +631,11 @@ export async function rememberJobViewer(sourceId: string, externalId: string, vi
     people.add(visitor);
     const next = [...people];
     map.set(key, next);
-    await saveRecord("views", key, JSON.stringify(next));
+    viewState.dirty = true;
+    scheduleViewFlush();
   } catch {
-    // The local visit still counts until the next view is saved.
+    // The local visit still counts until the file can be read.
   }
-  invalidateViewers();
 }
 
 /** People who opened this role. Null when the kept log is not configured. */
