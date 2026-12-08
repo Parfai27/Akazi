@@ -227,3 +227,13 @@ export function HashIcon(props: IconProps) {
     </Svg>
   );
 }
+
+export function ImageIcon(props: IconProps) {
+  return (
+    <Svg {...props}>
+      <rect x="3.5" y="4.5" width="17" height="15" rx="2.5" />
+      <circle cx="9" cy="10" r="1.75" />
+      <path d="m20.5 16-4.6-4.6a1.5 1.5 0 0 0-2.1 0L5 20" />
+    </Svg>
+  );
+}

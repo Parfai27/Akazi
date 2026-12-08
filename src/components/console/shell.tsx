@@ -12,6 +12,7 @@ import {
   CloseIcon,
   GlobeIcon,
   GridIcon,
+  ImageIcon,
   HashIcon,
   LogoutIcon,
   MailIcon,
@@ -30,9 +31,10 @@ const NAV = [
   { href: "/admin/alerts", label: "Alerts", icon: BellIcon, group: "People" },
   { href: "/admin/mail", label: "Mail", icon: MailIcon, group: "People" },
   { href: "/admin/sources", label: "Sources", icon: GlobeIcon, group: "Data" },
+  { href: "/admin/flyers", label: "Flyers", icon: ImageIcon, group: "Ads" },
 ] as const;
 
-const GROUPS = ["Insights", "People", "Data"] as const;
+const GROUPS = ["Insights", "People", "Data", "Ads"] as const;
 
 function isActive(path: string, item: (typeof NAV)[number]) {
   return "exact" in item && item.exact ? path === item.href : path.startsWith(item.href);

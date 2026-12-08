@@ -8,6 +8,7 @@ import { CompanyMark } from "@/components/company-mark";
 import { CountUp } from "@/components/count-up";
 import { HeroHills } from "@/components/hero-hills";
 import { JobCard } from "@/components/job-card";
+import { FlyerSlot } from "@/components/flyer-slot";
 import { PartnerCard } from "@/components/partner-card";
 import { RecentJobsList } from "@/components/saved-jobs";
 import { RotatingWord } from "@/components/rotating-word";
@@ -41,6 +42,9 @@ const HEADLINE: { text: string; accent?: boolean; end?: boolean; rotate?: string
   { text: "Rwanda", accent: true, end: true },
   { text: ".", end: true },
 ];
+
+/** The sponsored place in the job list comes after this many openings. */
+const ADVERT_AFTER = 6;
 
 type Search = { [key: string]: string | string[] | undefined };
 
@@ -219,13 +223,6 @@ function BoardMarkup({ model, entrance = false }: { model: BoardModel; entrance?
 
         {filtering ? null : <RecentJobsList limit={6} compact />}
 
-        {filtering ? null : (
-          <div className="mt-8 grid gap-4 md:grid-cols-2">
-            <PartnerCard id="ks-applications" />
-            <PartnerCard id="sovira-tech" />
-          </div>
-        )}
-
         <p className="mt-8 text-sm text-muted">
           {model.total} open {model.total === 1 ? "role" : "roles"}
           {model.pages > 1 ? ` · page ${model.page} of ${model.pages}` : ""}
@@ -269,7 +266,7 @@ function BoardMarkup({ model, entrance = false }: { model: BoardModel; entrance?
                   </h2>
                 ) : null}
                 <ul className={`${showClosing ? "mt-5" : "mt-4"} grid gap-4 sm:grid-cols-2 lg:grid-cols-3`}>
-                  {model.cards.map((card) => (
+                  {model.cards.slice(0, ADVERT_AFTER).map((card) => (
                     <JobCard
                       key={card.job.id}
                       job={card.job}
@@ -279,6 +276,30 @@ function BoardMarkup({ model, entrance = false }: { model: BoardModel; entrance?
                     />
                   ))}
                 </ul>
+                {/* One sponsored place in the list: a booked flyer, else the partners' cards. */}
+                <FlyerSlot
+                  kind="wide"
+                  className="mt-4"
+                  fallback={
+                    <div className="mt-4 grid gap-4 md:grid-cols-2">
+                      <PartnerCard id="ks-applications" />
+                      <PartnerCard id="sovira-tech" />
+                    </div>
+                  }
+                />
+                {model.cards.length > ADVERT_AFTER ? (
+                  <ul className="mt-4 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+                    {model.cards.slice(ADVERT_AFTER).map((card) => (
+                      <JobCard
+                        key={card.job.id}
+                        job={card.job}
+                        closes={card.closes}
+                        soon={card.soon}
+                        heading={showClosing ? "h3" : "h2"}
+                      />
+                    ))}
+                  </ul>
+                ) : null}
               </section>
             ) : null}
             <Pagination page={model.page} pages={model.pages} filters={filters} />
