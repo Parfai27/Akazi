@@ -8,6 +8,7 @@ import { CompanyMark } from "@/components/company-mark";
 import { CountUp } from "@/components/count-up";
 import { HeroHills } from "@/components/hero-hills";
 import { JobCard } from "@/components/job-card";
+import { PartnerCard } from "@/components/partner-card";
 import { RecentJobsList } from "@/components/saved-jobs";
 import { RotatingWord } from "@/components/rotating-word";
 import { TimeAgo } from "@/components/time-ago";
@@ -217,6 +218,13 @@ function BoardMarkup({ model, entrance = false }: { model: BoardModel; entrance?
         </div>
 
         {filtering ? null : <RecentJobsList limit={6} compact />}
+
+        {filtering ? null : (
+          <div className="mt-8 grid gap-4 md:grid-cols-2">
+            <PartnerCard id="ks-applications" />
+            <PartnerCard id="sovira-tech" />
+          </div>
+        )}
 
         <p className="mt-8 text-sm text-muted">
           {model.total} open {model.total === 1 ? "role" : "roles"}

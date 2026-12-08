@@ -2,6 +2,7 @@ import Link from "next/link";
 import { HeroStat, PageHero } from "@/components/page-hero";
 import { BellIcon, BriefcaseIcon } from "@/components/icons";
 import { JobCard } from "@/components/job-card";
+import { PartnerCard } from "@/components/partner-card";
 import { getInternships } from "@/lib/jobs";
 import { SHELVES } from "@/lib/organize";
 import { pageMeta } from "@/lib/site";
@@ -73,6 +74,11 @@ export default async function InternshipsPage() {
             ))}
           </ul>
         )}
+
+        <div className="mt-10 grid gap-4 md:grid-cols-2">
+          <PartnerCard id="ks-applications" />
+          <PartnerCard id="sovira-tech" />
+        </div>
 
         <section aria-labelledby="tips-heading" className="mt-14">
           <h2 id="tips-heading" className="akazi-wipe text-2xl font-extrabold tracking-tight">
