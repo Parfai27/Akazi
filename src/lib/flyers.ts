@@ -2,12 +2,16 @@ import { randomBytes } from "node:crypto";
 import fs from "node:fs";
 import path from "node:path";
 import { AsyncResource } from "node:async_hooks";
-import { forgetRecord, hookReady, readBucket, saveRecord, saveRecordExplained } from "@/lib/record-log";
+import { forgetRecord, forgetStoredFile, hookReady, readBucket, readStoredFile, saveRecord, storeFile } from "@/lib/record-log";
 
 /**
  * Advertisers' flyers: an image, a link, a format and the days it runs. The lasting record store keeps them across
  * deploys (the server's own disk is wiped on each one); this server keeps a copy of each image so a flyer is read from
  * the store once, not on every page view.
+ *
+ * The store only accepts a few list names and keeps records in a small space, so flyer details and counts are short
+ * rows in its "seen" list (keys starting "flyer:" and "flyer-stats:"), and each image is a file in its Drive folder,
+ * saved the way uploaded CVs are.
  */
 
 export type FlyerFormat = "portrait" | "banner";
@@ -54,14 +58,17 @@ export type Flyer = {
 
 export type FlyerStatus = "live" | "scheduled" | "ended" | "paused";
 
-const META_BUCKET = "flyers";
-const STATS_BUCKET = "flyer-stats";
-const CHUNK = 20_000;
+const BUCKET = "seen";
+const META_PREFIX = "flyer:";
+const STATS_PREFIX = "flyer-stats:";
+/** Daily counts older than this are folded into one "earlier" total so each flyer's row stays small. */
+const KEEP_DAYS = 60;
+const EARLIER = "0000-00-00";
 const LOCAL_DIR = path.join(process.cwd(), "data", "flyers");
 const LOCAL_INDEX = path.join(LOCAL_DIR, "index.json");
 const LOCAL_STATS = path.join(LOCAL_DIR, "stats.json");
 
-const imageBucket = (id: string) => `flyer-image-${id}`;
+const imageFile = (id: string) => `flyer-image-${id}`;
 const imagePath = (id: string) => path.join(LOCAL_DIR, `${id}.webp`);
 
 export function kigaliDay(date = new Date()) {
@@ -150,12 +157,12 @@ const LIST_FRESH_MS = 60_000;
 
 async function fetchList(): Promise<{ flyers: Flyer[]; ok: boolean }> {
   if (!hookReady()) return { flyers: readLocalIndex(), ok: true };
-  const result = await readBucket(META_BUCKET);
-  if (!result.ok) {
-    // The store answers "no such list" until the first flyer is saved, so an empty copy here is not an error.
-    return { flyers: shared.listed?.flyers ?? readLocalIndex(), ok: false };
-  }
-  const flyers = result.rows.map((row) => parseFlyer(row.payload)).filter((row): row is Flyer => Boolean(row));
+  const result = await readBucket(BUCKET);
+  if (!result.ok) return { flyers: shared.listed?.flyers ?? readLocalIndex(), ok: false };
+  const flyers = result.rows
+    .filter((row) => row.key.startsWith(META_PREFIX))
+    .map((row) => parseFlyer(row.payload))
+    .filter((row): row is Flyer => Boolean(row));
   writeLocalIndex(flyers);
   return { flyers, ok: true };
 }
@@ -243,8 +250,6 @@ export async function addFlyer(input: NewFlyer): Promise<{ ok: true; id: string 
   }
 
   const id = randomBytes(8).toString("hex");
-  const encoded = webp.toString("base64");
-  const chunks = Math.ceil(encoded.length / CHUNK);
   const flyer: Flyer = {
     id,
     advertiser: input.advertiser,
@@ -256,25 +261,16 @@ export async function addFlyer(input: NewFlyer): Promise<{ ok: true; id: string 
     paused: false,
     width,
     height,
-    chunks,
+    chunks: 1,
     createdAt: new Date().toISOString(),
   };
 
   if (hookReady()) {
-    for (let index = 0; index < chunks; index += 1) {
-      const piece = encoded.slice(index * CHUNK, (index + 1) * CHUNK);
-      let saved = await saveRecordExplained(imageBucket(id), String(index), piece);
-      if (!saved.ok) saved = await saveRecordExplained(imageBucket(id), String(index), piece);
-      if (!saved.ok) {
-        for (let undo = 0; undo < index; undo += 1) await forgetRecord(imageBucket(id), String(undo));
-        return {
-          ok: false,
-          error: `The record store did not accept part ${index + 1} of ${chunks} of the image (${saved.why}). Nothing was saved; try again in a minute.`,
-        };
-      }
-    }
-    if (!(await saveRecord(META_BUCKET, id, JSON.stringify(flyer)))) {
-      for (let undo = 0; undo < chunks; undo += 1) await forgetRecord(imageBucket(id), String(undo));
+    let stored = await storeFile(imageFile(id), `${id}.webp`, "image/webp", webp);
+    if (!stored) stored = await storeFile(imageFile(id), `${id}.webp`, "image/webp", webp);
+    if (!stored) return { ok: false, error: "The record store did not accept the image. Nothing was saved; try again in a minute." };
+    if (!(await saveRecord(BUCKET, META_PREFIX + id, JSON.stringify(flyer)))) {
+      await forgetStoredFile(imageFile(id));
       return { ok: false, error: "The record store did not accept the flyer. Nothing was saved; try again in a minute." };
     }
   }
@@ -289,7 +285,7 @@ export async function setFlyerPaused(id: string, paused: boolean) {
   const flyer = await findFlyer(id);
   if (!flyer) return false;
   const next = { ...flyer, paused };
-  if (hookReady() && !(await saveRecord(META_BUCKET, id, JSON.stringify(next)))) return false;
+  if (hookReady() && !(await saveRecord(BUCKET, META_PREFIX + id, JSON.stringify(next)))) return false;
   const { flyers } = await listFlyers();
   remember(flyers.map((item) => (item.id === id ? next : item)));
   return true;
@@ -299,8 +295,9 @@ export async function removeFlyer(id: string) {
   const flyer = await findFlyer(id);
   if (!flyer) return false;
   if (hookReady()) {
-    await forgetRecord(META_BUCKET, id);
-    for (let index = 0; index < flyer.chunks; index += 1) await forgetRecord(imageBucket(id), String(index));
+    await forgetRecord(BUCKET, META_PREFIX + id);
+    await forgetRecord(BUCKET, STATS_PREFIX + id);
+    await forgetStoredFile(imageFile(id));
   }
   fs.rmSync(imagePath(id), { force: true });
   const { flyers } = await listFlyers();
@@ -314,17 +311,8 @@ const reading = shared.reading;
 
 async function fetchImage(flyer: Flyer): Promise<Buffer | null> {
   if (!hookReady()) return null;
-  const result = await readBucket(imageBucket(flyer.id), 45_000);
-  if (!result.ok) return null;
-  const parts = new Map(result.rows.map((row) => [Number(row.key), row.payload]));
-  let encoded = "";
-  for (let index = 0; index < flyer.chunks; index += 1) {
-    const part = parts.get(index);
-    if (part === undefined) return null;
-    encoded += part;
-  }
-  const bytes = Buffer.from(encoded, "base64");
-  if (bytes.length === 0) return null;
+  const bytes = await readStoredFile(imageFile(flyer.id));
+  if (!bytes || bytes.length === 0) return null;
   fs.mkdirSync(LOCAL_DIR, { recursive: true });
   fs.writeFileSync(imagePath(flyer.id), bytes);
   return bytes;
@@ -369,25 +357,24 @@ async function loadCounts(): Promise<Map<string, DayCount> | null> {
   }
   if (!shared.loadingCounts) {
     shared.loadingCounts = (async () => {
-      const result = await readBucket(STATS_BUCKET);
-      if (result.ok) {
-        const map = new Map<string, DayCount>();
-        for (const row of result.rows) {
-          try {
-            const value = JSON.parse(row.payload) as Partial<DayCount>;
-            map.set(row.key, { v: Number(value.v) || 0, c: Number(value.c) || 0 });
-          } catch {
-            // A damaged row counts as zero.
+      const result = await readBucket(BUCKET);
+      if (!result.ok) return null;
+      const map = new Map<string, DayCount>();
+      for (const row of result.rows) {
+        if (!row.key.startsWith(STATS_PREFIX)) continue;
+        const id = row.key.slice(STATS_PREFIX.length);
+        try {
+          const days = JSON.parse(row.payload) as Record<string, [number, number]>;
+          for (const [day, pair] of Object.entries(days)) {
+            if (!Array.isArray(pair)) continue;
+            map.set(`${id}:${day}`, { v: Number(pair[0]) || 0, c: Number(pair[1]) || 0 });
           }
+        } catch {
+          // A damaged row counts as zero.
         }
-        shared.savedCounts = map;
-        return map;
       }
-      // The store has no list until the first count is saved. If it can read the flyer list, the counts are only
-      // missing, so they start at zero; if it cannot, it is out of reach and nothing is overwritten.
-      if (!(await readBucket(META_BUCKET)).ok) return null;
-      shared.savedCounts = new Map();
-      return shared.savedCounts;
+      shared.savedCounts = map;
+      return map;
     })().finally(() => {
       shared.loadingCounts = null;
     });
@@ -405,15 +392,24 @@ async function flushCounts() {
   }
   const batch = [...unsaved.entries()];
   unsaved.clear();
+  const next = new Map(saved);
   for (const [key, delta] of batch) {
-    const before = saved.get(key) ?? { v: 0, c: 0 };
-    const after = { v: before.v + delta.v, c: before.c + delta.c };
-    const ok = hookReady() ? await saveRecord(STATS_BUCKET, key, JSON.stringify(after)) : true;
+    const before = next.get(key) ?? { v: 0, c: 0 };
+    next.set(key, { v: before.v + delta.v, c: before.c + delta.c });
+  }
+  const ids = new Set(batch.map(([key]) => key.slice(0, key.lastIndexOf(":"))));
+  for (const id of ids) {
+    const row = statsRow(next, id);
+    const ok = hookReady() ? await saveRecord(BUCKET, STATS_PREFIX + id, JSON.stringify(row)) : true;
     if (ok) {
-      saved.set(key, after);
+      for (const key of [...saved.keys()]) if (key.startsWith(`${id}:`)) saved.delete(key);
+      for (const [day, [v, c]] of Object.entries(row)) saved.set(`${id}:${day}`, { v, c });
     } else {
-      const waiting = unsaved.get(key) ?? { v: 0, c: 0 };
-      unsaved.set(key, { v: waiting.v + delta.v, c: waiting.c + delta.c });
+      for (const [key, delta] of batch) {
+        if (!key.startsWith(`${id}:`)) continue;
+        const waiting = unsaved.get(key) ?? { v: 0, c: 0 };
+        unsaved.set(key, { v: waiting.v + delta.v, c: waiting.c + delta.c });
+      }
     }
   }
   if (!hookReady()) {
@@ -421,6 +417,21 @@ async function flushCounts() {
     fs.writeFileSync(LOCAL_STATS, JSON.stringify(Object.fromEntries(saved)));
   }
   if (unsaved.size > 0) scheduleFlush();
+}
+
+/** One flyer's counts as a single row: recent days one by one, older days added into one "earlier" total. */
+function statsRow(counts: Map<string, DayCount>, id: string) {
+  const cutoff = kigaliDay(new Date(Date.now() - KEEP_DAYS * 86_400_000));
+  const row: Record<string, [number, number]> = {};
+  let earlier: [number, number] = [0, 0];
+  for (const [key, value] of counts) {
+    if (!key.startsWith(`${id}:`)) continue;
+    const day = key.slice(id.length + 1);
+    if (day === EARLIER || day < cutoff) earlier = [earlier[0] + value.v, earlier[1] + value.c];
+    else row[day] = [value.v, value.c];
+  }
+  if (earlier[0] || earlier[1]) row[EARLIER] = earlier;
+  return row;
 }
 
 function scheduleFlush() {
