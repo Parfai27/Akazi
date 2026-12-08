@@ -2,16 +2,15 @@ import { randomBytes } from "node:crypto";
 import fs from "node:fs";
 import path from "node:path";
 import { AsyncResource } from "node:async_hooks";
-import { forgetRecord, forgetStoredFile, hookReady, readBucket, readStoredFile, saveRecord, storeFile } from "@/lib/record-log";
+import { forgetStoredFile, hookReady, readStoredFile, storeFile } from "@/lib/record-log";
 
 /**
  * Advertisers' flyers: an image, a link, a format and the days it runs. The lasting record store keeps them across
  * deploys (the server's own disk is wiped on each one); this server keeps a copy of each image so a flyer is read from
  * the store once, not on every page view.
  *
- * The store only accepts a few list names and keeps records in a small space, so flyer details and counts are short
- * rows in its "seen" list (keys starting "flyer:" and "flyer-stats:"), and each image is a file in its Drive folder,
- * saved the way uploaded CVs are.
+ * The store only accepts a few list names and keeps records in a small space that fills up, so flyers live in its
+ * Drive folder instead, saved the way uploaded CVs are: one file per image, one for the list and one for the counts.
  */
 
 export type FlyerFormat = "portrait" | "banner";
@@ -58,9 +57,9 @@ export type Flyer = {
 
 export type FlyerStatus = "live" | "scheduled" | "ended" | "paused";
 
-const BUCKET = "seen";
-const META_PREFIX = "flyer:";
-const STATS_PREFIX = "flyer-stats:";
+/** The list of flyers and their counts are two small files beside the images. */
+const INDEX_FILE = "flyer-index";
+const STATS_FILE = "flyer-stats";
 /** Daily counts older than this are folded into one "earlier" total so each flyer's row stays small. */
 const KEEP_DAYS = 60;
 const EARLIER = "0000-00-00";
@@ -157,14 +156,32 @@ const LIST_FRESH_MS = 60_000;
 
 async function fetchList(): Promise<{ flyers: Flyer[]; ok: boolean }> {
   if (!hookReady()) return { flyers: readLocalIndex(), ok: true };
-  const result = await readBucket(BUCKET);
-  if (!result.ok) return { flyers: shared.listed?.flyers ?? readLocalIndex(), ok: false };
-  const flyers = result.rows
-    .filter((row) => row.key.startsWith(META_PREFIX))
-    .map((row) => parseFlyer(row.payload))
-    .filter((row): row is Flyer => Boolean(row));
+  const result = await readStoredFile(INDEX_FILE);
+  if (result.state === "failed") return { flyers: shared.listed?.flyers ?? readLocalIndex(), ok: false };
+  let flyers: Flyer[] = [];
+  if (result.state === "found") {
+    try {
+      const rows = (JSON.parse(result.bytes.toString("utf8")) as { flyers?: unknown[] }).flyers ?? [];
+      flyers = rows.map((row) => parseFlyer(JSON.stringify(row))).filter((row): row is Flyer => Boolean(row));
+    } catch {
+      return { flyers: shared.listed?.flyers ?? readLocalIndex(), ok: false };
+    }
+  }
   writeLocalIndex(flyers);
   return { flyers, ok: true };
+}
+
+/** Saves the whole list as one file, after reading the store's copy so a list another server saved is not lost. */
+async function saveList(change: (flyers: Flyer[]) => Flyer[]) {
+  const current = hookReady() ? await fetchList() : { flyers: readLocalIndex(), ok: true };
+  if (!current.ok) return false;
+  const next = change(current.flyers);
+  if (hookReady()) {
+    const bytes = Buffer.from(JSON.stringify({ flyers: next }), "utf8");
+    if (!(await storeFile(INDEX_FILE, "flyers.json", "application/json", bytes))) return false;
+  }
+  remember(next);
+  return true;
 }
 
 function refreshList() {
@@ -269,39 +286,28 @@ export async function addFlyer(input: NewFlyer): Promise<{ ok: true; id: string 
     let stored = await storeFile(imageFile(id), `${id}.webp`, "image/webp", webp);
     if (!stored) stored = await storeFile(imageFile(id), `${id}.webp`, "image/webp", webp);
     if (!stored) return { ok: false, error: "The record store did not accept the image. Nothing was saved; try again in a minute." };
-    if (!(await saveRecord(BUCKET, META_PREFIX + id, JSON.stringify(flyer)))) {
-      await forgetStoredFile(imageFile(id));
-      return { ok: false, error: "The record store did not accept the flyer. Nothing was saved; try again in a minute." };
-    }
+  }
+  if (!(await saveList((flyers) => [flyer, ...flyers.filter((item) => item.id !== id)]))) {
+    if (hookReady()) await forgetStoredFile(imageFile(id));
+    return { ok: false, error: "The record store did not accept the flyer. Nothing was saved; try again in a minute." };
   }
   fs.mkdirSync(LOCAL_DIR, { recursive: true });
   fs.writeFileSync(imagePath(id), webp);
-  const { flyers } = await listFlyers();
-  remember([flyer, ...flyers.filter((item) => item.id !== id)]);
   return { ok: true, id };
 }
 
 export async function setFlyerPaused(id: string, paused: boolean) {
   const flyer = await findFlyer(id);
   if (!flyer) return false;
-  const next = { ...flyer, paused };
-  if (hookReady() && !(await saveRecord(BUCKET, META_PREFIX + id, JSON.stringify(next)))) return false;
-  const { flyers } = await listFlyers();
-  remember(flyers.map((item) => (item.id === id ? next : item)));
-  return true;
+  return saveList((flyers) => flyers.map((item) => (item.id === id ? { ...item, paused } : item)));
 }
 
 export async function removeFlyer(id: string) {
   const flyer = await findFlyer(id);
   if (!flyer) return false;
-  if (hookReady()) {
-    await forgetRecord(BUCKET, META_PREFIX + id);
-    await forgetRecord(BUCKET, STATS_PREFIX + id);
-    await forgetStoredFile(imageFile(id));
-  }
+  if (!(await saveList((flyers) => flyers.filter((item) => item.id !== id)))) return false;
+  if (hookReady()) await forgetStoredFile(imageFile(id));
   fs.rmSync(imagePath(id), { force: true });
-  const { flyers } = await listFlyers();
-  remember(flyers.filter((item) => item.id !== id));
   return true;
 }
 
@@ -311,8 +317,9 @@ const reading = shared.reading;
 
 async function fetchImage(flyer: Flyer): Promise<Buffer | null> {
   if (!hookReady()) return null;
-  const bytes = await readStoredFile(imageFile(flyer.id));
-  if (!bytes || bytes.length === 0) return null;
+  const result = await readStoredFile(imageFile(flyer.id));
+  if (result.state !== "found" || result.bytes.length === 0) return null;
+  const bytes = result.bytes;
   fs.mkdirSync(LOCAL_DIR, { recursive: true });
   fs.writeFileSync(imagePath(flyer.id), bytes);
   return bytes;
@@ -357,20 +364,20 @@ async function loadCounts(): Promise<Map<string, DayCount> | null> {
   }
   if (!shared.loadingCounts) {
     shared.loadingCounts = (async () => {
-      const result = await readBucket(BUCKET);
-      if (!result.ok) return null;
+      const result = await readStoredFile(STATS_FILE);
+      if (result.state === "failed") return null;
       const map = new Map<string, DayCount>();
-      for (const row of result.rows) {
-        if (!row.key.startsWith(STATS_PREFIX)) continue;
-        const id = row.key.slice(STATS_PREFIX.length);
+      if (result.state === "found") {
         try {
-          const days = JSON.parse(row.payload) as Record<string, [number, number]>;
-          for (const [day, pair] of Object.entries(days)) {
-            if (!Array.isArray(pair)) continue;
-            map.set(`${id}:${day}`, { v: Number(pair[0]) || 0, c: Number(pair[1]) || 0 });
+          const counts = (JSON.parse(result.bytes.toString("utf8")) as { counts?: Record<string, Record<string, [number, number]>> }).counts ?? {};
+          for (const [id, days] of Object.entries(counts)) {
+            for (const [day, pair] of Object.entries(days)) {
+              if (Array.isArray(pair)) map.set(`${id}:${day}`, { v: Number(pair[0]) || 0, c: Number(pair[1]) || 0 });
+            }
           }
         } catch {
-          // A damaged row counts as zero.
+          // A damaged file would wipe the counts if saved over, so treat it as out of reach.
+          return null;
         }
       }
       shared.savedCounts = map;
@@ -397,19 +404,21 @@ async function flushCounts() {
     const before = next.get(key) ?? { v: 0, c: 0 };
     next.set(key, { v: before.v + delta.v, c: before.c + delta.c });
   }
-  const ids = new Set(batch.map(([key]) => key.slice(0, key.lastIndexOf(":"))));
-  for (const id of ids) {
-    const row = statsRow(next, id);
-    const ok = hookReady() ? await saveRecord(BUCKET, STATS_PREFIX + id, JSON.stringify(row)) : true;
-    if (ok) {
-      for (const key of [...saved.keys()]) if (key.startsWith(`${id}:`)) saved.delete(key);
-      for (const [day, [v, c]] of Object.entries(row)) saved.set(`${id}:${day}`, { v, c });
-    } else {
-      for (const [key, delta] of batch) {
-        if (!key.startsWith(`${id}:`)) continue;
-        const waiting = unsaved.get(key) ?? { v: 0, c: 0 };
-        unsaved.set(key, { v: waiting.v + delta.v, c: waiting.c + delta.c });
-      }
+  const ids = new Set([...next.keys()].map((key) => key.slice(0, key.lastIndexOf(":"))));
+  const counts: Record<string, Record<string, [number, number]>> = {};
+  for (const id of ids) counts[id] = statsRow(next, id);
+  const ok = hookReady()
+    ? await storeFile(STATS_FILE, "flyer-stats.json", "application/json", Buffer.from(JSON.stringify({ counts }), "utf8"))
+    : true;
+  if (ok) {
+    saved.clear();
+    for (const [id, days] of Object.entries(counts)) {
+      for (const [day, [v, c]] of Object.entries(days)) saved.set(`${id}:${day}`, { v, c });
+    }
+  } else {
+    for (const [key, delta] of batch) {
+      const waiting = unsaved.get(key) ?? { v: 0, c: 0 };
+      unsaved.set(key, { v: waiting.v + delta.v, c: waiting.c + delta.c });
     }
   }
   if (!hookReady()) {
