@@ -94,6 +94,26 @@ export async function saveRecord(bucket: string, key: string, payload: string) {
 }
 
 /** The old mail log stored one row per role and filled the only lasting store. */
+/** Like saveRecord, but says why the store refused, for the staff console. */
+export async function saveRecordExplained(bucket: string, key: string, payload: string, timeoutMs = 30_000) {
+  if (!hookReady()) return { ok: false as const, why: "The record store is not set up." };
+  try {
+    const response = await fetch(process.env.MAIL_HOOK_URL!, {
+      method: "POST",
+      headers: { "Content-Type": "text/plain;charset=utf-8" },
+      body: JSON.stringify({ secret: process.env.MAIL_HOOK_SECRET, kind: "record", bucket, key, payload }),
+      redirect: "follow",
+      signal: AbortSignal.timeout(timeoutMs),
+    });
+    const reply = (await response.text()).trim();
+    if (response.ok && reply.startsWith("ok")) return { ok: true as const, why: "" };
+    const text = reply.replace(/<[^>]*>/g, " ").replace(/\s+/g, " ").trim().slice(0, 160);
+    return { ok: false as const, why: `HTTP ${response.status}${text ? `: ${text}` : ""}` };
+  } catch (error) {
+    return { ok: false as const, why: error instanceof Error ? error.name : "request failed" };
+  }
+}
+
 async function dropMailLog() {
   try {
     const reply = await postHook({ kind: "drop", bucket: "mail" }, 25_000);
