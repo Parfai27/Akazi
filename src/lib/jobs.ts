@@ -288,7 +288,8 @@ function relatedCards(job: JobRecord, listedAs: string | null): RelatedCard[] {
   const shelf = shelfOf(job);
   const sameCompany = others.filter((item) => item.company === job.company).sort(compareOpenings);
   const sameWork = others
-    .filter((item) => item.company !== job.company && jobFunction(item.title) === fn)
+    // Titles no rule recognised share nothing, so they are not offered as the same kind of work.
+    .filter((item) => fn !== "other" && item.company !== job.company && jobFunction(item.title) === fn)
     // Same kind of work in the same place first, then anywhere.
     .sort((a, b) => Number(shelfOf(b) === shelf) - Number(shelfOf(a) === shelf) || compareOpenings(a, b));
   const picked: JobRecord[] = [];
@@ -465,7 +466,7 @@ async function readCompanyPage(slug: string): Promise<CompanyPageData | null> {
   const functions = JOB_FUNCTIONS.map((item) => ({
     id: item.id,
     count: list.filter((job) => jobFunction(job.title) === item.id).length,
-  })).filter((item) => item.count > 0);
+  })).filter((item) => item.count > 0 && item.id !== "other");
   const shelves: Record<Shelf, number> = { kigali: 0, country: 0, remote: 0 };
   for (const job of list) shelves[shelfOf(job)] += 1;
   return { ...summarize(name, list), cards: [...list].sort(compareOpenings).map(toCard), functions, shelves };

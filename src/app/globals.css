@@ -256,122 +256,13 @@ body {
   }
 }
 
-/* "Browse by kind of work" spotlight. Phones: stacked photo rows with everything visible.
-   Wider screens: strips in one row; the pointed-at or focused strip (or the default one) opens wide in colour. */
-.akazi-kinds {
-  display: grid;
-  gap: 0.625rem;
+/* A row of partner flyers you swipe on phones: no visible scrollbar, the snap points do the work. */
+.akazi-swipe {
+  scrollbar-width: none;
 }
 
-.akazi-kind {
-  height: 8.5rem;
-}
-
-.akazi-kind-rail,
-.akazi-kind-cta {
+.akazi-swipe::-webkit-scrollbar {
   display: none;
-}
-
-.akazi-kind-body {
-  position: absolute;
-  inset-inline: 0;
-  bottom: 0;
-  padding: 1rem 1.1rem;
-  color: #fff;
-}
-
-@media (min-width: 768px) {
-  .akazi-kinds {
-    display: flex;
-    gap: 0.75rem;
-    height: 26rem;
-  }
-
-  .akazi-kind {
-    flex: 1 1 0;
-    min-width: 0;
-    height: auto;
-    transition: flex-grow 0.55s cubic-bezier(0.2, 0.8, 0.2, 1);
-  }
-
-  .akazi-kind-photo {
-    filter: grayscale(0.85) brightness(0.75);
-    transform: scale(1.06);
-    transition:
-      filter 0.5s ease,
-      transform 0.8s ease;
-  }
-
-  .akazi-kind-rail {
-    position: absolute;
-    inset: 0;
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    justify-content: flex-end;
-    gap: 0.75rem;
-    padding-bottom: 1.25rem;
-    color: #fff;
-    transition: opacity 0.25s ease;
-  }
-
-  .akazi-kind-rail-label {
-    writing-mode: vertical-rl;
-    transform: rotate(180deg);
-    font-size: 1.125rem;
-    font-weight: 800;
-    letter-spacing: -0.01em;
-    white-space: nowrap;
-  }
-
-  .akazi-kind-body {
-    width: 24rem;
-    max-width: 100%;
-    padding: 1.75rem;
-    opacity: 0;
-    transform: translateY(10px);
-    pointer-events: none;
-    transition:
-      opacity 0.3s ease,
-      transform 0.4s ease;
-  }
-
-  .akazi-kind-cta {
-    display: inline-flex;
-  }
-
-  /* Which strip is open: the one under the pointer or keyboard focus, else the default. */
-  .akazi-kind:is(:hover, :focus-within),
-  .akazi-kinds:not(:hover, :focus-within) .akazi-kind[data-open] {
-    flex-grow: 5;
-  }
-
-  .akazi-kind:is(:hover, :focus-within) .akazi-kind-photo,
-  .akazi-kinds:not(:hover, :focus-within) .akazi-kind[data-open] .akazi-kind-photo {
-    filter: none;
-    transform: scale(1);
-  }
-
-  .akazi-kind:is(:hover, :focus-within) .akazi-kind-rail,
-  .akazi-kinds:not(:hover, :focus-within) .akazi-kind[data-open] .akazi-kind-rail {
-    opacity: 0;
-  }
-
-  .akazi-kind:is(:hover, :focus-within) .akazi-kind-body,
-  .akazi-kinds:not(:hover, :focus-within) .akazi-kind[data-open] .akazi-kind-body {
-    opacity: 1;
-    transform: none;
-    transition-delay: 0.15s;
-  }
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .akazi-kind,
-  .akazi-kind-photo,
-  .akazi-kind-rail,
-  .akazi-kind-body {
-    transition: none;
-  }
 }
 
 /* Motion. Everything here is switched off for people who ask for reduced motion. */

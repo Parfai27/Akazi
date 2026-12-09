@@ -1,7 +1,7 @@
 import Link from "next/link";
 import type { JobRecord } from "@/db/schema";
 import { CompanyMark } from "@/components/company-mark";
-import { functionLabel, jobFunction } from "@/lib/organize";
+import { shownFunction } from "@/lib/organize";
 import { workModeLabel } from "@/lib/tag";
 import { jobKey, jobPath } from "@/lib/job-key";
 import { NewBadge, TimeAgo } from "@/components/time-ago";
@@ -20,6 +20,7 @@ export function JobCard({
   heading?: "h2" | "h3";
 }) {
   const posted = job.postedAt && !Number.isNaN(Date.parse(job.postedAt)) ? job.postedAt : null;
+  const kind = shownFunction(job.title);
   const stored: StoredJob = {
     id: job.publicId || jobKey(job.sourceId, job.externalId),
     title: job.title,
@@ -45,7 +46,7 @@ export function JobCard({
         {job.location ? <p className="mt-2 line-clamp-2 text-sm text-muted">{job.location}</p> : null}
         <div className="mt-auto flex flex-wrap items-center gap-2 pt-4 text-xs font-medium">
           <span className="rounded-md bg-chip px-2.5 py-1 text-forest">{workModeLabel(job.workMode)}</span>
-          <span className="rounded-md bg-amber px-2.5 py-1 text-clay">{functionLabel(jobFunction(job.title))}</span>
+          {kind ? <span className="rounded-md bg-amber px-2.5 py-1 text-clay">{kind}</span> : null}
           {closes ? (
             <span className={soon ? "text-clay" : "text-muted"}>{closes}</span>
           ) : null}

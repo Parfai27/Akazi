@@ -1,4 +1,5 @@
-import type { ReactNode } from "react";
+import { Fragment, type ReactNode } from "react";
+import { HashScroll } from "@/components/hash-scroll";
 import { PageHero } from "@/components/page-hero";
 import { CONTACT_EMAIL, LEGAL_UPDATED_ISO, LEGAL_UPDATED_LABEL } from "@/lib/site";
 
@@ -58,6 +59,14 @@ export function MailLink({ className = "" }: { className?: string }) {
 
 export const LEGAL_SECTIONS_CLASS = "scroll-mt-28";
 
+export type LegalSection = {
+  id: string;
+  title: string;
+  body: ReactNode;
+  /** Starts a new part of the page, such as "Privacy", with its own heading and link anchor. */
+  part?: { id: string; title: string };
+};
+
 export function LegalLayout({
   eyebrow,
   title,
@@ -67,10 +76,14 @@ export function LegalLayout({
   eyebrow: string;
   title: string;
   lede: string;
-  sections: { id: string; title: string; body: ReactNode }[];
+  sections: LegalSection[];
 }) {
+  // A page in parts (terms, then privacy) gives each part a heading; its sections sit one level below it.
+  const inParts = sections.some((section) => section.part);
+  const SectionHeading = inParts ? "h3" : "h2";
   return (
     <main className="akazi-terrain">
+      <HashScroll />
       <CompanyHero eyebrow={eyebrow} title={title} lede={lede}>
         <p className="text-sm font-medium text-[#d6e8e0]">
           Last updated{" "}
@@ -83,7 +96,17 @@ export function LegalLayout({
         <nav aria-label="On this page" className="min-w-0 lg:sticky lg:top-24">
           <p className="text-xs font-semibold tracking-[0.14em] text-muted uppercase">On this page</p>
           <ol className="mt-3 flex flex-wrap gap-2 lg:flex-col lg:flex-nowrap lg:gap-1">
-            {sections.map((section, index) => (
+            {sections.flatMap((section, index) => [
+              section.part ? (
+                <li key={`part-${section.part.id}`} className="w-full pt-2 first:pt-0 lg:pt-4">
+                  <a
+                    href={`#${section.part.id}`}
+                    className="text-xs font-semibold tracking-[0.14em] text-muted uppercase hover:text-forest focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-forest lg:px-3"
+                  >
+                    {section.part.title}
+                  </a>
+                </li>
+              ) : null,
               <li key={section.id} className="max-w-full">
                 <a
                   href={`#${section.id}`}
@@ -92,23 +115,32 @@ export function LegalLayout({
                   <span className="text-xs font-bold text-forest tabular-nums">{index + 1}</span>
                   {section.title}
                 </a>
-              </li>
-            ))}
+              </li>,
+            ])}
           </ol>
         </nav>
         <article className="space-y-6">
           {sections.map((section) => (
-            <section
-              key={section.id}
-              id={section.id}
-              aria-labelledby={`${section.id}-title`}
-              className={`akazi-reveal rounded-2xl border border-line bg-card p-6 sm:p-8 ${LEGAL_SECTIONS_CLASS}`}
-            >
-              <h2 id={`${section.id}-title`} className="text-2xl font-extrabold tracking-tight text-ink">
-                {section.title}
-              </h2>
-              <div className="mt-3 max-w-[65ch] space-y-4 text-base leading-8 text-muted">{section.body}</div>
-            </section>
+            <Fragment key={section.id}>
+              {section.part ? (
+                <h2
+                  id={section.part.id}
+                  className="scroll-mt-24 pt-4 text-3xl font-extrabold tracking-tight text-ink first:pt-0"
+                >
+                  {section.part.title}
+                </h2>
+              ) : null}
+              <section
+                id={section.id}
+                aria-labelledby={`${section.id}-title`}
+                className={`akazi-reveal rounded-2xl border border-line bg-card p-6 sm:p-8 ${LEGAL_SECTIONS_CLASS}`}
+              >
+                <SectionHeading id={`${section.id}-title`} className="text-2xl font-extrabold tracking-tight text-ink">
+                  {section.title}
+                </SectionHeading>
+                <div className="mt-3 max-w-[65ch] space-y-4 text-base leading-8 text-muted">{section.body}</div>
+              </section>
+            </Fragment>
           ))}
         </article>
       </div>

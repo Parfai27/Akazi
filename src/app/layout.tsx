@@ -134,15 +134,12 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
                   <div className="grid min-w-0 grid-cols-2 gap-x-8 gap-y-8 sm:gap-x-16">
                     <FooterColumn
                       title="Jobs"
+                      // The top bar already links the board, companies, saved jobs and alerts.
                       links={[
-                        { href: "/", label: "Openings" },
                         { href: "/?shelf=kigali", label: "Kigali" },
                         { href: "/?shelf=country", label: "Elsewhere" },
                         { href: "/?shelf=remote", label: "Remote" },
                         { href: "/internships", label: "Internships" },
-                        { href: "/companies", label: "Companies" },
-                        { href: "/saved", label: "Saved jobs" },
-                        { href: "/alerts", label: "Alerts" },
                       ]}
                     />
                     <FooterColumn
@@ -150,8 +147,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
                       links={[
                         { href: "/about", label: "About" },
                         { href: "/contact", label: "Contact" },
-                        { href: "/privacy", label: "Privacy" },
-                        { href: "/terms", label: "Terms" },
+                        { href: "/terms", label: "Terms & privacy" },
                       ]}
                     />
                   </div>

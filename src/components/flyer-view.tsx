@@ -9,7 +9,16 @@ export type FlyerProps = { id: string; advertiser: string; alt: string; width: n
  * One advertiser's flyer, labelled Sponsored. The click goes through Akazi so it can be counted, and the flyer
  * reports one view the first time at least half of it is on screen.
  */
-export function FlyerView({ flyer, className = "" }: { flyer: FlyerProps; className?: string }) {
+export function FlyerView({
+  flyer,
+  className = "",
+  sponsored = true,
+}: {
+  flyer: FlyerProps;
+  className?: string;
+  /** False where a heading above the group already says Sponsored. */
+  sponsored?: boolean;
+}) {
   const box = useRef<HTMLAnchorElement>(null);
 
   useEffect(() => {
@@ -53,7 +62,7 @@ export function FlyerView({ flyer, className = "" }: { flyer: FlyerProps; classN
       </a>
       <figcaption className="mt-1.5 flex items-center justify-between gap-2 text-[11px] text-muted">
         <span className="truncate">{flyer.advertiser}</span>
-        <span className="shrink-0 font-semibold">Sponsored</span>
+        {sponsored ? <span className="shrink-0 font-semibold">Sponsored</span> : null}
       </figcaption>
     </figure>
   );

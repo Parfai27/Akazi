@@ -6,8 +6,8 @@ import { useEffect, useId, useRef, useState, type FormEvent } from "react";
 import { BellIcon, CloseIcon, MenuIcon, SearchIcon } from "@/components/icons";
 import { Logo } from "@/components/logo";
 
+// The Akazi logo already leads to the openings board, so the board has no link of its own here.
 const NAV = [
-  { href: "/", label: "Openings", match: (path: string) => path === "/" || path.startsWith("/jobs") },
   { href: "/internships", label: "Internships", match: (path: string) => path === "/internships" },
   { href: "/companies", label: "Companies", match: (path: string) => path.startsWith("/companies") },
   { href: "/saved", label: "Saved", match: (path: string) => path === "/saved" },
