@@ -65,6 +65,10 @@ export async function toggleFlyer(formData: FormData) {
 export async function deleteFlyer(formData: FormData) {
   if (!(await isAdmin())) redirect("/admin");
   const id = String(formData.get("id") ?? "");
-  await removeFlyer(id);
-  redirect("/admin/flyers");
+  const ok = await removeFlyer(id);
+  redirect(
+    ok
+      ? "/admin/flyers?deleted=1"
+      : `/admin/flyers?error=${encodeURIComponent("That flyer was not deleted. Try again.")}`,
+  );
 }
