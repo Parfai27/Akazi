@@ -295,10 +295,18 @@ export async function getJob(ref: string): Promise<JobRecord | null> {
 
 async function readCachedJob(ref: string): Promise<JobRecord | null> {
   "use cache";
-  cacheLife("hours");
   cacheTag("jobs", `job-${ref}`);
-  return readJob(ref);
+  const job = readJob(ref);
+  if (job) cacheLife("hours");
+  else cacheLife(MISSING_JOB_LIFE);
+  return job;
 }
+
+/**
+ * A role can be missing for a short while and then come back: the job database is rebuilt after each restart,
+ * and a career page can drop a role for one crawl. So "not found" is kept for minutes, not hours.
+ */
+const MISSING_JOB_LIFE = "minutes" as const;
 
 export async function getJobPage(id: string): Promise<JobPageData | null> {
   if (!/^[0-9a-f]{16}$/.test(id)) return null;
@@ -307,9 +315,10 @@ export async function getJobPage(id: string): Promise<JobPageData | null> {
 
 async function readJobPage(id: string): Promise<JobPageData | null> {
   "use cache";
-  cacheLife("hours");
   cacheTag("jobs", `job-${id}`);
   const job = readJob(id);
+  if (job) cacheLife("hours");
+  else cacheLife(MISSING_JOB_LIFE);
   if (!job) return null;
   const applyHref = resolveApplyHref(job);
   const sourceHref = resolveSourceHref(job);
