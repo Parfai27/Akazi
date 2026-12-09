@@ -19,6 +19,7 @@ import {
   type JobFunction,
   type Shelf,
 } from "@/lib/organize";
+import { duplicateOf } from "@/lib/duplicates";
 import { restoreStudyRecords } from "@/lib/record-log";
 import { deadlineLabel, deadlineShort, formatPosted } from "@/lib/url";
 
@@ -72,6 +73,8 @@ export type JobPageData = {
   tips: string[];
   applyHref: string | null;
   sourceHref: string | null;
+  /** When this posting repeats an opening listed from a more direct source, that posting's publicId. */
+  listedAs: string | null;
 };
 
 const SHELF_IDS = new Set<string>(SHELVES.map((item) => item.id));
@@ -130,7 +133,8 @@ function matchesQuery(job: { title: string; company: string; location: string },
   return `${job.title}\n${job.company}\n${job.location}`.toLowerCase().includes(q);
 }
 
-function listedOpenJobs(): JobRecord[] {
+/** Every open posting, including repeats of one opening from several sources. */
+function allOpenJobs(): JobRecord[] {
   return db
     .select(listedColumns)
     .from(jobs)
@@ -138,6 +142,13 @@ function listedOpenJobs(): JobRecord[] {
     .all()
     .filter((job) => deadlineOpen(job.deadlineAt))
     .map((job) => ({ ...job, description: "" }));
+}
+
+/** Open postings once per opening: a repeat from another source is left out of lists and counts. */
+function listedOpenJobs(): JobRecord[] {
+  const open = allOpenJobs();
+  const repeats = duplicateOf(open);
+  return open.filter((job) => !repeats.has(job.publicId));
 }
 
 function toCard(job: JobRecord): BoardCard {
@@ -271,8 +282,8 @@ function readJob(ref: string): JobRecord | null {
 
 const RELATED_LIMIT = 6;
 
-function relatedCards(job: JobRecord): RelatedCard[] {
-  const others = listedOpenJobs().filter((item) => item.publicId !== job.publicId);
+function relatedCards(job: JobRecord, listedAs: string | null): RelatedCard[] {
+  const others = listedOpenJobs().filter((item) => item.publicId !== job.publicId && item.publicId !== listedAs);
   const fn = jobFunction(job.title);
   const shelf = shelfOf(job);
   const sameCompany = others.filter((item) => item.company === job.company).sort(compareOpenings);
@@ -322,9 +333,11 @@ async function readJobPage(id: string): Promise<JobPageData | null> {
   if (!job) return null;
   const applyHref = resolveApplyHref(job);
   const sourceHref = resolveSourceHref(job);
+  const listedAs = listedPostingOf(job);
   return {
     job,
-    related: relatedCards(job),
+    listedAs,
+    related: relatedCards(job, listedAs),
     companySlug: companySlug(job.company),
     posted: formatPosted(job.postedAt),
     deadline: deadlineLabel(job.deadlineAt),
@@ -336,6 +349,11 @@ async function readJobPage(id: string): Promise<JobPageData | null> {
     applyHref,
     sourceHref,
   };
+}
+
+/** For a posting that repeats an opening shown from a more direct source, the publicId of that posting. */
+function listedPostingOf(job: JobRecord): string | null {
+  return duplicateOf(allOpenJobs()).get(job.publicId) ?? null;
 }
 
 export type SitemapJob = { publicId: string; postedAt: string | null };

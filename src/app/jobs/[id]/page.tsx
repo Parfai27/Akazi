@@ -45,7 +45,8 @@ export async function generateMetadata({ params }: { params: Promise<Params> }):
   return {
     title,
     description: data.metaDescription,
-    alternates: { canonical: `/jobs/${id}` },
+    // A repeat of an opening listed from a more direct source points search engines to that posting.
+    alternates: { canonical: `/jobs/${data.listedAs ?? id}` },
     // Listings summarise other employers' adverts, so search engines index the board and Akazi's own pages instead.
     robots: { index: false, follow: true },
     openGraph: {
