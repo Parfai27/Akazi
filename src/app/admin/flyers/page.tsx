@@ -34,9 +34,12 @@ const STATUS: Record<FlyerStatus, { tone: "green" | "blue" | "gray" | "amber"; l
 
 function day(iso: string) {
   if (!iso) return "No end";
-  return new Intl.DateTimeFormat("en-GB", { day: "numeric", month: "short", year: "numeric", timeZone: "UTC" }).format(
-    new Date(`${iso}T00:00:00Z`),
-  );
+  return new Intl.DateTimeFormat("en-GB", {
+    day: "numeric",
+    month: "short",
+    year: "numeric",
+    timeZone: "UTC",
+  }).format(new Date(`${iso}T00:00:00Z`));
 }
 
 function rate(clicks: number, views: number) {
@@ -67,12 +70,18 @@ export default async function FlyersPage({ searchParams }: { searchParams: Promi
       />
 
       {saved ? (
-        <p role="status" className="rounded-2xl border border-forest/25 bg-mint-50 px-5 py-3 text-sm font-semibold text-forest">
+        <p
+          role="status"
+          className="rounded-2xl border border-forest/25 bg-mint-50 px-5 py-3 text-sm font-semibold text-forest"
+        >
           The flyer for {saved} is saved.
         </p>
       ) : null}
       {error ? (
-        <p role="alert" className="rounded-2xl border border-red-200 bg-red-50 px-5 py-3 text-sm font-semibold text-red-700">
+        <p
+          role="alert"
+          className="rounded-2xl border border-red-200 bg-red-50 px-5 py-3 text-sm font-semibold text-red-700"
+        >
           {error}
         </p>
       ) : null}
@@ -85,7 +94,12 @@ export default async function FlyersPage({ searchParams }: { searchParams: Promi
       <section className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4" aria-label="Flyers summary">
         <Kpi label="Live now" value={live} icon={<ImageIcon className="size-[18px]" />} />
         <Kpi label="Views, last 30 days" value={recentViews} icon={<EyeIcon className="size-[18px]" />} tone="blue" />
-        <Kpi label="Clicks, last 30 days" value={recentClicks} icon={<ArrowUpRightIcon className="size-[18px]" />} tone="violet" />
+        <Kpi
+          label="Clicks, last 30 days"
+          value={recentClicks}
+          icon={<ArrowUpRightIcon className="size-[18px]" />}
+          tone="violet"
+        />
         <Kpi
           label="Click rate"
           value={rate(recentClicks, recentViews)}
@@ -96,7 +110,10 @@ export default async function FlyersPage({ searchParams }: { searchParams: Promi
 
       <section className="grid gap-4 2xl:grid-cols-[minmax(0,1fr)_400px]">
         <Card>
-          <CardHeader title="Booked flyers" description="Newest first. Views count when half a flyer is on screen; clicks when someone opens it." />
+          <CardHeader
+            title="Booked flyers"
+            description="Newest first. Views count when half a flyer is on screen; clicks when someone opens it."
+          />
           <div className="mt-4">
             {flyers.length === 0 ? (
               <EmptyState icon={<ImageIcon className="size-6" />} title="No flyers yet">
@@ -104,14 +121,13 @@ export default async function FlyersPage({ searchParams }: { searchParams: Promi
               </EmptyState>
             ) : (
               <DataTable
-                minWidth="52rem"
+                minWidth="34rem"
                 head={
                   <>
                     <th className={th}>Flyer</th>
-                    <th className={th}>Runs</th>
+                    <th className={`${th} hidden 2xl:table-cell`}>Runs</th>
                     <th className={th}>Status</th>
-                    <th className={th}>Views</th>
-                    <th className={th}>Clicks</th>
+                    <th className={th}>Results</th>
                     <th className={th}>
                       <span className="sr-only">Actions</span>
                     </th>
@@ -121,7 +137,13 @@ export default async function FlyersPage({ searchParams }: { searchParams: Promi
                 <tbody>
                   {flyers.map((flyer) => {
                     const status = STATUS[flyerStatus(flyer, today)];
-                    const count = totals.get(flyer.id) ?? { views: 0, clicks: 0, recentViews: 0, recentClicks: 0 };
+                    const count = totals.get(flyer.id) ?? {
+                      views: 0,
+                      clicks: 0,
+                      recentViews: 0,
+                      recentClicks: 0,
+                    };
+                    const showing = flyerStatus(flyer, today) === "live";
                     return (
                       <tr key={flyer.id} className={tr}>
                         <td className={td}>
@@ -135,35 +157,39 @@ export default async function FlyersPage({ searchParams }: { searchParams: Promi
                               loading="lazy"
                               className={`shrink-0 rounded-lg border border-sage-200 object-cover ${
                                 flyer.format === "banner" ? "h-10 w-24" : "h-16 w-13"
-                              }`}
+                              } ${showing ? "" : "opacity-50 grayscale"}`}
                             />
                             <div className="min-w-0">
-                              <p className="max-w-[14rem] truncate font-semibold text-ink">{flyer.advertiser}</p>
+                              <p className="max-w-[12rem] truncate font-semibold text-ink">{flyer.advertiser}</p>
                               <a
                                 href={flyer.href}
                                 target="_blank"
                                 rel="noopener noreferrer"
-                                className="block max-w-[14rem] truncate text-xs text-sage-600 hover:text-forest"
+                                className="block max-w-[12rem] truncate text-xs text-sage-600 hover:text-forest"
                               >
                                 {flyer.href.replace(/^https?:\/\//, "")}
                               </a>
                               <p className="text-xs text-sage-500">{FLYER_FORMATS[flyer.format].label}</p>
+                              <p className="text-xs text-sage-500 2xl:hidden">
+                                {day(flyer.start)} – {day(flyer.end)}
+                              </p>
                             </div>
                           </div>
                         </td>
-                        <td className={`${td} text-sm whitespace-nowrap text-sage-700`}>
+                        <td className={`${td} hidden text-[13px] whitespace-nowrap text-sage-700 2xl:table-cell`}>
                           {day(flyer.start)} – {day(flyer.end)}
                         </td>
                         <td className={td}>
                           <StatusPill tone={status.tone}>{status.label}</StatusPill>
                         </td>
-                        <td className={`${td} tabular-nums`}>
-                          <span className="font-bold text-ink">{count.views}</span>
-                          <span className="block text-xs text-sage-500">{count.recentViews} in 30 days</span>
-                        </td>
-                        <td className={`${td} tabular-nums`}>
-                          <span className="font-bold text-ink">{count.clicks}</span>
-                          <span className="block text-xs text-sage-500">{rate(count.clicks, count.views)} of views</span>
+                        <td className={`${td} whitespace-nowrap tabular-nums`}>
+                          <span className="font-bold text-ink">
+                            {count.views} {count.views === 1 ? "view" : "views"} · {count.clicks}{" "}
+                            {count.clicks === 1 ? "click" : "clicks"}
+                          </span>
+                          <span className="block text-xs text-sage-500">
+                            {rate(count.clicks, count.views)} click rate · {count.recentViews} views in 30 days
+                          </span>
                         </td>
                         <td className={td}>
                           <div className="flex justify-end gap-2">
@@ -197,20 +223,36 @@ export default async function FlyersPage({ searchParams }: { searchParams: Promi
 
         <Card className="h-fit">
           <CardHeader title="Add a flyer" description="JPG, PNG or WebP. Akazi shrinks it for phones." />
-          <form action="/admin/flyers/upload" method="post" encType="multipart/form-data" className="mt-4 grid gap-4">
-            <label className="grid gap-1.5 text-sm font-semibold text-ink">
-              Advertiser
-              <input name="advertiser" required maxLength={80} className={field} placeholder="KS Applications" />
-            </label>
-            <label className="grid gap-1.5 text-sm font-semibold text-ink">
-              Link
-              <input name="href" required className={field} placeholder="Website, or a phone number for WhatsApp" />
-            </label>
-            <fieldset className="grid gap-2">
-              <legend className="text-sm font-semibold text-ink">Format</legend>
+          <form
+            action="/admin/flyers/upload"
+            method="post"
+            encType="multipart/form-data"
+            className="mt-4 grid gap-4 px-5 pb-6 sm:px-6"
+          >
+            <div className="grid gap-4 md:grid-cols-2">
+              <label className="grid gap-1.5 text-sm font-semibold text-ink">
+                Advertiser
+                <input name="advertiser" required maxLength={80} className={field} placeholder="KS Applications" />
+              </label>
+              <label className="grid gap-1.5 text-sm font-semibold text-ink">
+                Link
+                <input name="href" required className={field} placeholder="Website, or a phone number for WhatsApp" />
+              </label>
+            </div>
+            <fieldset className="grid gap-2 md:grid-cols-2">
+              <legend className="mb-2 text-sm font-semibold text-ink">Format</legend>
               {(Object.keys(FLYER_FORMATS) as (keyof typeof FLYER_FORMATS)[]).map((key, index) => (
-                <label key={key} className="flex cursor-pointer gap-3 rounded-xl border border-sage-200 p-3 has-checked:border-forest has-checked:bg-mint-50">
-                  <input type="radio" name="format" value={key} defaultChecked={index === 0} className="mt-1 accent-forest" />
+                <label
+                  key={key}
+                  className="flex cursor-pointer gap-3 rounded-xl border border-sage-200 p-3 has-checked:border-forest has-checked:bg-mint-50"
+                >
+                  <input
+                    type="radio"
+                    name="format"
+                    value={key}
+                    defaultChecked={index === 0}
+                    className="mt-1 accent-forest"
+                  />
                   <span className="min-w-0">
                     <span className="block text-sm font-semibold text-ink">
                       {FLYER_FORMATS[key].label} · {FLYER_FORMATS[key].size}
@@ -249,7 +291,7 @@ export default async function FlyersPage({ searchParams }: { searchParams: Promi
                 className="block w-full text-sm text-sage-700 file:mr-3 file:h-10 file:rounded-xl file:border-0 file:bg-sage-100 file:px-4 file:font-semibold file:text-ink hover:file:bg-sage-200"
               />
             </label>
-            <button type="submit" className={buttonPrimary}>
+            <button type="submit" className={`${buttonPrimary} justify-self-start px-6`}>
               Save flyer
             </button>
           </form>
