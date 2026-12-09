@@ -43,30 +43,64 @@ export async function rememberVisit(row: VisitRow) {
   }
 }
 
-const visitCache = staleCache(fetchRememberedVisits, { freshMs: 60_000, keepMs: 30 * 60_000 });
+const visitCache = staleCache(fetchRememberedVisits, { freshMs: 60_000, keepMs: 6 * 60 * 60_000 });
+
+/** The last list that arrived, so a slow or failed read shows the older counts instead of none. */
+let lastGood: VisitRow[] = [];
 
 /** Kept visits, answered from a recent copy while a newer one loads in the background. */
 export async function loadRememberedVisits(): Promise<VisitRow[]> {
   if (!hookReady()) return [];
-  return visitCache.get();
+  try {
+    lastGood = await visitCache.get();
+  } catch (error) {
+    console.warn(`[visits] could not read the kept visits: ${error instanceof Error ? error.message : error}`);
+  }
+  return lastGood;
 }
 
+/**
+ * Reads every kept visit. The list grows each day and the record store can be slow to answer while it saves new
+ * visits, so it is given time and one second try. A failed read throws, so the cache keeps its older copy rather
+ * than an empty list that would show the console's counts as zero.
+ */
 async function fetchRememberedVisits(): Promise<VisitRow[]> {
-  try {
-    const reply = await postHook({ kind: "visits" }, 8_000);
-    const rows: VisitRow[] = [];
-    for (const line of reply.split("\n")) {
-      const [day, visitor, path, role = ""] = line.split("|");
-      if (!day || !/^\d{4}-\d{2}-\d{2}$/.test(day)) continue;
-      if (!visitor || !/^[a-f0-9]{32}$/.test(visitor)) continue;
-      if (/^(.)\1{31}$/.test(visitor)) continue;
-      if (!path || !path.startsWith("/") || path.startsWith("/admin") || path.startsWith("/api")) continue;
-      rows.push({ day, visitor, path, jobFunction: /^[a-z]{1,20}$/.test(role) ? role : null });
+  let problem = "";
+  for (let attempt = 0; attempt < 2; attempt += 1) {
+    try {
+      const response = await fetch(process.env.MAIL_HOOK_URL!, {
+        method: "POST",
+        headers: { "Content-Type": "text/plain;charset=utf-8" },
+        body: JSON.stringify({ secret: process.env.MAIL_HOOK_SECRET, kind: "visits" }),
+        redirect: "follow",
+        signal: AbortSignal.timeout(30_000),
+      });
+      const reply = await response.text();
+      if (!response.ok) {
+        problem = `status ${response.status}`;
+        continue;
+      }
+      const rows = parseVisits(reply);
+      if (rows.length > 0 || /^\s*(ok)?\s*$/i.test(reply)) return rows;
+      problem = `unexpected reply: ${reply.slice(0, 120)}`;
+    } catch (error) {
+      problem = error instanceof Error ? error.message : String(error);
     }
-    return rows;
-  } catch {
-    return [];
   }
+  throw new Error(problem || "no reply");
+}
+
+function parseVisits(reply: string): VisitRow[] {
+  const rows: VisitRow[] = [];
+  for (const line of reply.split("\n")) {
+    const [day, visitor, path, role = ""] = line.trim().split("|");
+    if (!day || !/^\d{4}-\d{2}-\d{2}$/.test(day)) continue;
+    if (!visitor || !/^[a-f0-9]{32}$/.test(visitor)) continue;
+    if (/^(.)\1{31}$/.test(visitor)) continue;
+    if (!path || !path.startsWith("/") || path.startsWith("/admin") || path.startsWith("/api")) continue;
+    rows.push({ day, visitor, path, jobFunction: /^[a-z]{1,20}$/.test(role) ? role : null });
+  }
+  return rows;
 }
 
 export function mergeVisits(local: VisitRow[], remembered: VisitRow[]) {
