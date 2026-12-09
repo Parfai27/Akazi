@@ -29,12 +29,12 @@ const MONTH =
 
 export function extractDeadline(text: string): string | null {
   const pattern = new RegExp(
-    String.raw`(?:application\s+deadline|closing\s+date|apply\s+by|deadline)\s*[:\-]?\s*((?:\d{1,2}(?:st|nd|rd|th)?\s+(?:${MONTH})\s+\d{4})|(?:(?:${MONTH})\s+\d{1,2}(?:st|nd|rd|th)?,?\s+\d{4})|(?:\d{4}-\d{2}-\d{2}))`,
+    String.raw`(?:application\s+deadline|closing\s+date|apply\s+by|deadline|(?:not|no)\s+later\s+than)\s*[:\-]?\s*((?:\d{1,2}(?:st|nd|rd|th)?\s*(?:${MONTH}),?\s+\d{4})|(?:(?:${MONTH})\s+\d{1,2}(?:st|nd|rd|th)?,?\s+\d{4})|(?:\d{4}-\d{2}-\d{2}))`,
     "i",
   );
   const match = text.match(pattern);
   if (!match) return null;
-  return parseDate(match[1].replace(/(\d)(?:st|nd|rd|th)\b/i, "$1").replace(/\.$/, ""));
+  return parseDate(match[1].replace(/(\d)(?:st|nd|rd|th)\b/i, "$1").replace(",", "").replace(/\.$/, ""));
 }
 
 export function formatPosted(iso: string | null): string | null {
