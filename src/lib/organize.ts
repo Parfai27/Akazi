@@ -1,5 +1,26 @@
 export type Shelf = "kigali" | "country" | "remote";
-export type JobFunction = "education" | "engineering" | "finance" | "people" | "field" | "other";
+export type JobFunction =
+  | "aitraining"
+  | "health"
+  | "agriculture"
+  | "security"
+  | "legal"
+  | "hr"
+  | "tech"
+  | "engineering"
+  | "finance"
+  | "logistics"
+  | "research"
+  | "design"
+  | "marketing"
+  | "customer"
+  | "hospitality"
+  | "sales"
+  | "admin"
+  | "education"
+  | "programmes"
+  | "management"
+  | "other";
 
 export const SHELVES: { id: Shelf; label: string; hint: string }[] = [
   { id: "kigali", label: "In Kigali", hint: "On-site and hybrid" },
@@ -7,34 +28,135 @@ export const SHELVES: { id: Shelf; label: string; hint: string }[] = [
   { id: "remote", label: "Remote", hint: "Anywhere" },
 ];
 
+/**
+ * Kinds of work, named the way job seekers search. "other" is for titles no rule recognises: public pages show no
+ * kind for those rather than a vague label.
+ */
 export const JOB_FUNCTIONS: { id: JobFunction; label: string }[] = [
-  { id: "education", label: "Education" },
-  { id: "engineering", label: "Engineering" },
-  { id: "finance", label: "Finance" },
-  { id: "people", label: "People" },
-  { id: "field", label: "Field" },
+  { id: "tech", label: "IT & Software" },
+  { id: "engineering", label: "Engineering & Construction" },
+  { id: "finance", label: "Finance & Accounting" },
+  { id: "health", label: "Health & Medical" },
+  { id: "education", label: "Education & Training" },
+  { id: "research", label: "Research & Data" },
+  { id: "management", label: "Management & Strategy" },
+  { id: "admin", label: "Administration" },
+  { id: "hr", label: "Human Resources" },
+  { id: "legal", label: "Legal & Compliance" },
+  { id: "sales", label: "Sales & Business Development" },
+  { id: "marketing", label: "Marketing & Communications" },
+  { id: "customer", label: "Customer Service" },
+  { id: "design", label: "Design & Creative" },
+  { id: "logistics", label: "Logistics & Procurement" },
+  { id: "agriculture", label: "Agriculture & Environment" },
+  { id: "programmes", label: "Programmes & Community" },
+  { id: "hospitality", label: "Hospitality & Tourism" },
+  { id: "security", label: "Security & Defence" },
+  { id: "aitraining", label: "AI training" },
   { id: "other", label: "Other" },
 ];
 
+/**
+ * Checked in order and the first match wins, so a specific kind comes before a broad one: "Head of Legal" is legal
+ * work before it is management, and "Software Engineer" is IT before it is engineering.
+ */
 const FUNCTION_RULES: { id: JobFunction; pattern: RegExp }[] = [
-  { id: "finance", pattern: /\b(accountants?|accounts\b|financ\w*|audits?|procurement|bookkeep\w*)\b/i },
   {
-    id: "education",
+    id: "aitraining",
+    pattern: /\b(ai trainers?|ai training|evaluators?|annotat\w*|contributors?|prompt|mathlib|lean 4)\b|\((swe|ml engineering)\)/i,
+  },
+  {
+    id: "health",
     pattern:
-      /\b(adjuncts?|curricul\w*|students?|enroll\w*|admissions?|provosts?|learning|teaching|academ\w*|professors?)\b/i,
+      /\b(physicians?|doctors?|nurs\w*|medic\w*|clinic\w*|pharma\w*|surge\w*|(onco|radio|patho|dermato|endocrino|nephro|rheumato|ophthalmo|otolaryngo|gyneco|cardio|neuro|uro|hemato|anesthesio|epidemio)log\w*|hospitals?|hospitalists?|inpatient|intensivist|midwi\w*|dentist|health\w*|epidemiolog\w*|nutrition\w*|patients?|caregivers?)\b/i,
+  },
+  {
+    id: "agriculture",
+    pattern: /\b(agri\w*|agronom\w*|farm\w*|seeds?|livestock|veterinar\w*|environment\w*|climate|forest\w*|outgrow\w*|crops?|food science)\b/i,
+  },
+  {
+    id: "security",
+    pattern:
+      /\b(military|defen[cs]e|combat|weapons?|intelligence|special forces|sigint|veterans?|national security|security (guards?|officers?|advisor|risk)|fire officer|fighter pilot|irregular warfare|surveillance)\b/i,
+  },
+  {
+    id: "legal",
+    pattern:
+      /\b(legal|lawyers?|attorneys?|counsel|litigation|compliance|regulatory|paralegal|contracts? (managers?|management|officers?|counsel)|contract management|investigat\w*|risk|data protection)\b/i,
+  },
+  {
+    id: "hr",
+    pattern:
+      /\b(human resources?|hr|recruit\w*|talent|payroll|compensation|people partner|learning (and|&) development|training (and|&) development|organi[sz]ational (development|effectiveness))\b/i,
+  },
+  // Capitals only, so the word "it" in a title is not read as IT.
+  { id: "tech", pattern: /\b(IT|ICT|CUDA|QA)\b/ },
+  {
+    id: "tech",
+    pattern:
+      /\b(software|developers?|programmers?|devops|site reliability|cloud|network\w*|system(s)? administrators?|administrators?|data cent(re|er)|data engineer\w*|data platform|mobile|information systems|databases?|distributed systems|containers?|containeri[sz]w*|virtuali[sz]w*|sdk|embedded|platform|infrastructure security|productivity engineer|sustaining operations|front[- ]?end|back[- ]?end|full[- ]stack|ubuntu|linux|kernel|python|golang|rust|java\w*|kubernetes|k8s|engineering (managers?|directors?|leads?)|product (managers?|lead)|salesforce|netsuite|jira|solutions? architect\w*|architecture manager|cyber\w*|information security|iot|digital officer|it service|technology|tech)\b/i,
   },
   {
     id: "engineering",
-    pattern: /\b(engineers?|software|developers?|data scien\w*|networks?|technicians?|full stack|it operations)\b/i,
-  },
-  {
-    id: "field",
-    pattern: /\b(seeds?|outgrow\w*|agronom\w*|construction|health|humanitarian|nurs\w*|agricultur\w*)\b/i,
-  },
-  {
-    id: "people",
     pattern:
-      /\b(market\w*|partnerships?|people|human resources?|recruit\w*|sales|engagement|brand\w*|communications?|media|relations|account directors?)\b/i,
+      /\b(engineer\w*|construction|civil|electric\w*|mechanic\w*|technicians?|maintenance|architects?|surveyors?|water|scada|(industrial|plant) automation|automation engineer\w*|production|plumb\w*|hvac|ventilation|weld\w*|metallurg\w*|ndt|inspectors?|inspection|energy|elevator|manufactur\w*|cam|materials|aerodynamics|hardware)\b/i,
+  },
+  {
+    id: "finance",
+    pattern:
+      /\b(accountants?|accounting|accounts|financ\w*|audit\w*|tax|bookkeep\w*|treasur\w*|credit|loans?|bank\w*|tellers?|cashiers?|invest\w*|actuar\w*|billing|revenue|reconciliation|settlements?|trader|rates|m&a|debt|insurance|economist|cost)\b/i,
+  },
+  {
+    id: "logistics",
+    pattern:
+      /\b(procurement|purchas\w*|supply chain|logistic\w*|store ?keepers?|warehouse|inventory|drivers?|fleet|transport\w*|cargo|freight|deliver\w*|shipping|aviation|flight|loading|parcel|assets?|ma(r)?sh?aller)\b/i,
+  },
+  {
+    id: "customer",
+    pattern:
+      /\b(customer (service|support|care|experience|success)|customer relationship\w*|clients? service|call cent(re|er)|support specialist|care officers?|relationship officers?|passport|help ?desk|claims)\b/i,
+  },
+  {
+    id: "hospitality",
+    pattern: /\b(hotel\w*|hospitality|chefs?|cooks?|waiters?|waitress\w*|touris\w*|travel|tour guides?|housekeep\w*|barista|catering|restaurant)\b/i,
+  },
+  {
+    id: "sales",
+    pattern:
+      /\b(sales|business development|bdr|sdr|account executives?|account managers?|growth|commercial|alliances?|partnerships?|channels?|agents?|ventas|ventes|shoppers?|retail|category manager|portfolio development|gifts|fundrais\w*|advancement|store associate)\b/i,
+  },
+  {
+    id: "marketing",
+    pattern:
+      /\b(market\w*|communicat\w*|coomunication|public relations|pr|comms|media|brand\w*|content|campaigns?|ads|advertis\w*|storytelling|narrative|journalis\w*|editors?|writers?|authors?|copy\w*|crm)\b/i,
+  },
+  {
+    id: "research",
+    pattern:
+      /\b(data(?! entry)|analytics?|analysts?|research\w*|scien\w*|statistic\w*|biostatist\w*|m&e|monitoring|evaluation|physics|chemistry|mathematic\w*|math|biolog\w*|bioinformatic\w*|insights?|stem|neuroscien\w*|computational)\b/i,
+  },
+  {
+    id: "design",
+    pattern: /\b(design\w*|graphics?|ux|ui|animat\w*|motion|photo\w*|video|artists?|illustrat\w*|creative|3d)\b/i,
+  },
+  {
+    id: "admin",
+    pattern: /\b(administrative|admin|assistants?|secretar\w*|receptionists?|clerks?|office (manager|assistant)|executive assistant|data entry|coordinators?)\b/i,
+  },
+  {
+    id: "education",
+    pattern:
+      /\b(teach\w*|lecturers?|tutors?|professors?|schools?|curricul\w*|education\w*|learning|academ\w*|students?|admissions?|coach\w*|trainers?|training|facilitators?|instructors?|adjuncts?|provosts?|enroll\w*|language|translat\w*|interpret\w*|linguist\w*)\b/i,
+  },
+  {
+    id: "programmes",
+    pattern:
+      /\b(program(me)?s?|projects? (officer|assistant|associate)|community|humanitarian|social work\w*|protection|gender|youth|field officer|outreach|impact|foundation)\b/i,
+  },
+  {
+    id: "management",
+    pattern:
+      /\b(managers?|management|directors?|head|chief|ceo|cfo|coo|vp|vice president|strategy|strategic|planning|project (manager|leader)|operations|executive|leads?|leaders?|leadership|supervisors?|deputy|advisor)\b/i,
   },
 ];
 
@@ -51,6 +173,19 @@ export function jobFunction(title: string): JobFunction {
 
 export function functionLabel(id: string) {
   return JOB_FUNCTIONS.find((item) => item.id === id)?.label ?? "Other";
+}
+
+/** The kind of work to show on public pages, or null when no rule recognised the title. */
+export function shownFunction(title: string): string | null {
+  const id = jobFunction(title);
+  return id === "other" ? null : functionLabel(id);
+}
+
+/** The kind of work inside a sentence, as in "a remote IT and software role". */
+export function functionPhrase(id: string) {
+  return functionLabel(id)
+    .replace(" & ", " and ")
+    .replace(/\b(?!IT\b|AI\b)([A-Z])/g, (letter) => letter.toLowerCase());
 }
 
 export function shelfLabel(id: string) {

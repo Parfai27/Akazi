@@ -9,7 +9,6 @@ export default function sitemap(): MetadataRoute.Sitemap {
     { path: "/internships", changeFrequency: "daily" as const, priority: 0.8 },
     { path: "/companies", changeFrequency: "daily" as const, priority: 0.6 },
     { path: "/alerts", changeFrequency: "monthly" as const, priority: 0.6 },
-    { path: "/privacy", changeFrequency: "yearly" as const, priority: 0.3 },
     { path: "/terms", changeFrequency: "yearly" as const, priority: 0.3 },
   ];
 

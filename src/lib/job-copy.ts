@@ -1,7 +1,7 @@
 import type { JobRecord } from "@/db/schema";
 import { htmlToText } from "@/lib/html-text";
 import { micro1ReferralApplyUrl } from "@/lib/micro1-referral";
-import { functionLabel, jobFunction } from "@/lib/organize";
+import { functionPhrase, jobFunction } from "@/lib/organize";
 import { placeLabel, workModeLabel } from "@/lib/tag";
 import { deadlineLabel, formatPosted, safeApplyUrl, safeHttpUrl } from "@/lib/url";
 
@@ -23,12 +23,18 @@ export function placePhrase(job: Pick<JobRecord, "location" | "place">) {
   return text;
 }
 
+/** The kind of work with a trailing space, or nothing when the title fits no kind. */
+function kindWords(job: JobRecord) {
+  const id = jobFunction(job.title);
+  return id === "other" ? "" : `${functionPhrase(id)} `;
+}
+
 export function jobMetaDescription(job: JobRecord): string {
   const mode = workModeLabel(job.workMode).toLowerCase();
-  const fn = functionLabel(jobFunction(job.title)).toLowerCase();
+  const fn = kindWords(job);
   const where = placePhrase(job);
   const deadline = formatPosted(job.deadlineAt);
-  let text = `${job.title} at ${job.company}. ${sentenceCase(mode)} ${fn} role in ${where}.`;
+  let text = `${job.title} at ${job.company}. ${sentenceCase(mode)} ${fn}role in ${where}.`;
   text += deadline ? ` Apply by ${deadline}.` : " See how to apply on Akazi.";
   const snippet = plainSnippet(job.description);
   if (snippet && text.length + snippet.length + 1 <= 170) text = `${text} ${snippet}`;
@@ -37,12 +43,12 @@ export function jobMetaDescription(job: JobRecord): string {
 
 export function jobGlance(job: JobRecord): string {
   const mode = workModeLabel(job.workMode).toLowerCase();
-  const fn = functionLabel(jobFunction(job.title)).toLowerCase();
+  const fn = kindWords(job);
   const where = placePhrase(job);
   const posted = formatPosted(job.postedAt);
   const deadline = formatPosted(job.deadlineAt);
   return [
-    `${job.title} is ${/^[aeiou]/.test(mode) ? "an" : "a"} ${mode} ${fn} opening at ${job.company}.`,
+    `${job.title} is ${/^[aeiou]/.test(mode) ? "an" : "a"} ${mode} ${fn}opening at ${job.company}.`,
     job.location.trim()
       ? `The posting places it in ${where}.`
       : `The posting does not name a city, and Akazi files it under ${where}.`,

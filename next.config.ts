@@ -11,6 +11,8 @@ const nextConfig: NextConfig = {
       { source: "/guides", destination: "/", permanent: false },
       { source: "/guides/:slug*", destination: "/", permanent: false },
       { source: "/salary-calculator", destination: "/", permanent: false },
+      // Privacy now lives on the terms page.
+      { source: "/privacy", destination: "/terms#privacy", permanent: true },
     ];
   },
   turbopack: {

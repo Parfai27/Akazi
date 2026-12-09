@@ -1,7 +1,7 @@
 import type { JobRecord } from "@/db/schema";
 import { searchOpenings, toChatJob, type ChatJob } from "@/lib/chat";
 import { groqJson } from "@/lib/groq";
-import { functionLabel, jobFunction } from "@/lib/organize";
+import { shownFunction } from "@/lib/organize";
 import { CONTACT_EMAIL } from "@/lib/site";
 import { placeLabel, workModeLabel } from "@/lib/tag";
 import { formatPosted } from "@/lib/url";
@@ -82,7 +82,7 @@ function instructions(active: JobRecord[], candidates: JobRecord[]) {
         job.title,
         job.company,
         `${workModeLabel(job.workMode)} · ${placeLabel(job.place)}${job.location ? ` (${job.location})` : ""}`,
-        functionLabel(jobFunction(job.title)),
+        shownFunction(job.title) ?? "",
         card.deadline,
         posted ? `posted ${posted}` : "",
       ]

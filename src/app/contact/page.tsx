@@ -147,14 +147,10 @@ export default function ContactPage() {
             </p>
             <p className="mt-3 text-sm leading-6 text-clay-deep">
               Our{" "}
-              <Link className="font-semibold text-forest" href="/privacy">
-                Privacy Policy
-              </Link>{" "}
-              explains what information we store, and our{" "}
               <Link className="font-semibold text-forest" href="/terms">
-                Terms of Use
+                Terms &amp; privacy
               </Link>{" "}
-              explain what our listings do and do not include.
+              page explains what our listings do and do not include, and what information we store.
             </p>
           </section>
         </div>

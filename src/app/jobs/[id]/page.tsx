@@ -20,12 +20,12 @@ import { JobAssistant } from "@/components/job-assistant";
 import { JobActions } from "@/components/job-extras";
 import { DeadlineMeter, FactChip, JobMap } from "@/components/job-facts";
 import { JobShare } from "@/components/job-share";
-import { FlyerSlot } from "@/components/flyer-slot";
+import { SponsoredGrid } from "@/components/flyer-slot";
 import { PartnerCard } from "@/components/partner-card";
 import { JobViewers } from "@/components/job-viewers";
 import { SaveJobButton, ViewedTracker } from "@/components/saved-jobs";
 import { boardPath, EMPTY_JOB_ID, firstPageFilters, getJobPage, listSitemapJobs, type RelatedCard } from "@/lib/jobs";
-import { functionLabel, isInternship, jobFunction, jobLevel, levelLabel, shelfOf } from "@/lib/organize";
+import { functionLabel, functionPhrase, isInternship, jobFunction, jobLevel, levelLabel, shelfOf } from "@/lib/organize";
 import type { StoredJob } from "@/lib/saved-jobs";
 import { placeLabel, workModeLabel } from "@/lib/tag";
 
@@ -74,7 +74,9 @@ export default async function JobPage({ params }: { params: Promise<Params> }) {
   const showLocation = Boolean(job.location && !/^(remote|hybrid|on-?site)$/i.test(job.location.trim()));
   const where = showLocation ? job.location : place;
   const stored: StoredJob = { id: job.publicId, title: job.title, company: job.company, where, deadline: data.deadline };
-  const moreLikeThis = boardPath({ ...firstPageFilters(), fn, shelf: shelfOf(job) });
+  const kind = fn === "other" ? null : functionLabel(fn);
+  // Titles no rule recognised share no kind, so "more like this" is the same place instead.
+  const moreLikeThis = boardPath({ ...firstPageFilters(), fn: kind ? fn : "", shelf: shelfOf(job) });
 
   return (
     <article className="akazi-hero-enter akazi-terrain relative isolate pb-16">
@@ -122,7 +124,7 @@ export default async function JobPage({ params }: { params: Promise<Params> }) {
               <FactChip icon={<PinIcon />}>{where}</FactChip>
               <FactChip icon={<BuildingIcon />}>{mode}</FactChip>
               <FactChip icon={<LevelIcon />}>{levelLabel(jobLevel(job.title))}</FactChip>
-              <FactChip icon={<BriefcaseIcon />}>{functionLabel(fn)}</FactChip>
+              {kind ? <FactChip icon={<BriefcaseIcon />}>{kind}</FactChip> : null}
               {data.posted ? <FactChip icon={<CalendarIcon />}>Posted {data.posted}</FactChip> : null}
               <Suspense
                 fallback={
@@ -209,10 +211,9 @@ export default async function JobPage({ params }: { params: Promise<Params> }) {
             </div>
           </div>
 
-          {/* A booked portrait flyer, else a partner card. Students reading an internship are the likeliest
+          {/* Every partner's flyer as small tiles, else a partner card. Students reading an internship are the likeliest
               scholarship applicants. */}
-          <FlyerSlot
-            kind="portrait"
+          <SponsoredGrid
             fallback={<PartnerCard id={isInternship(job.title) ? "ks-applications" : "sovira-tech"} />}
           />
 
@@ -236,7 +237,7 @@ export default async function JobPage({ params }: { params: Promise<Params> }) {
           ) : null}
 
           <Link
-            href={`/alerts?studies=${encodeURIComponent(functionLabel(fn) === "Other" ? job.title : functionLabel(fn))}`}
+            href={`/alerts?studies=${encodeURIComponent(kind ? kind.replace(" & ", " and ") : job.title)}`}
             className="flex items-start gap-3 rounded-2xl border border-line bg-card p-5 hover:border-forest print:hidden"
           >
             <span className="inline-flex size-10 shrink-0 items-center justify-center rounded-full bg-chip text-forest">
@@ -244,7 +245,7 @@ export default async function JobPage({ params }: { params: Promise<Params> }) {
             </span>
             <span className="min-w-0">
               <span className="block font-bold text-ink">Email me jobs like this</span>
-              <span className="mt-1 block text-sm leading-6 text-muted">Get new {functionLabel(fn).toLowerCase()} roles by email.</span>
+              <span className="mt-1 block text-sm leading-6 text-muted">{kind ? `Get new ${functionPhrase(fn)} roles by email.` : "Get new roles like this by email."}</span>
             </span>
           </Link>
         </aside>

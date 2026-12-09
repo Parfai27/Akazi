@@ -8,14 +8,14 @@ import { CompanyMark } from "@/components/company-mark";
 import { CountUp } from "@/components/count-up";
 import { HeroHills } from "@/components/hero-hills";
 import { JobCard } from "@/components/job-card";
-import { FlyerSlot } from "@/components/flyer-slot";
+import { FlyerSlot, PartnerShowcase } from "@/components/flyer-slot";
 import { PartnerCard } from "@/components/partner-card";
 import { RecentJobsList } from "@/components/saved-jobs";
 import { RotatingWord } from "@/components/rotating-word";
 import { TimeAgo } from "@/components/time-ago";
 import { adConfig } from "@/lib/ads";
 import { boardPath, getBoard, getLastUpdate, listCompanies, normalizeFilters, type BoardModel, type JobFilters } from "@/lib/jobs";
-import { JOB_FUNCTIONS, POSTED_WINDOWS, SHELVES } from "@/lib/organize";
+import { POSTED_WINDOWS, SHELVES } from "@/lib/organize";
 import { SITE_DESCRIPTION } from "@/lib/site";
 
 export const metadata: Metadata = {
@@ -200,7 +200,8 @@ function BoardMarkup({ model, entrance = false }: { model: BoardModel; entrance?
           ) : null}
         </div>
 
-        <WorkSpotlight model={model} />
+        {/* Paying partners, all at once. Hidden while someone filters, so the openings they asked for come first. */}
+        {filtering ? null : <PartnerShowcase className="mt-10" fallback={null} />}
 
         <div className="mt-6 flex flex-wrap items-center gap-2" role="group" aria-labelledby="posted-label">
           <span id="posted-label" className="mr-1 text-sm font-semibold text-muted">
@@ -276,9 +277,8 @@ function BoardMarkup({ model, entrance = false }: { model: BoardModel; entrance?
                     />
                   ))}
                 </ul>
-                {/* One sponsored place in the list: a booked flyer, else the partners' cards. */}
+                {/* One sponsored place in the list: every booked banner, else the partners' cards. */}
                 <FlyerSlot
-                  kind="wide"
                   className="mt-4"
                   fallback={
                     <div className="mt-4 grid gap-4 md:grid-cols-2">
@@ -522,109 +522,6 @@ async function HeroPeople() {
   );
 }
 
-const WORK_PHOTOS: Record<string, string> = {
-  education: "/people/work-education.jpg",
-  engineering: "/people/work-engineering.jpg",
-  finance: "/people/work-finance.jpg",
-  people: "/people/work-people.jpg",
-  field: "/people/work-field.jpg",
-  other: "/people/work-other.jpg",
-};
-
-const WORK_BLURBS: Record<string, string> = {
-  education: "Teaching, admissions, curriculum and academic roles.",
-  engineering: "Software, data, networks and technician roles.",
-  finance: "Accounting, audit, procurement and finance roles.",
-  people: "Sales, marketing, HR, partnerships and communications.",
-  field: "Agriculture, health, nursing, construction and humanitarian work.",
-  other: "Operations, research, management and everything in between.",
-};
-
-/* The kinds of work as a spotlight: on wider screens six photo strips share one row, and the one you point at (or
-   the busiest field, until you do) opens wide in full colour. Each strip filters the board; picking it again clears it. */
-function WorkSpotlight({ model }: { model: BoardModel }) {
-  const filters = model.filters;
-  const kinds = JOB_FUNCTIONS.filter((item) => model.functionCounts[item.id] > 0);
-  if (kinds.length === 0) return null;
-  const busiest = [...kinds]
-    .filter((item) => item.id !== "other")
-    .sort((a, b) => model.functionCounts[b.id] - model.functionCounts[a.id])[0];
-  const openId = filters.fn || busiest?.id || kinds[0].id;
-  return (
-    <section
-      aria-labelledby="work-heading"
-      className="akazi-reveal relative mt-10 overflow-hidden rounded-[2rem] bg-[#0f3a30] p-4 text-white sm:p-7"
-    >
-      <div aria-hidden="true" className="akazi-grain pointer-events-none absolute inset-0" />
-      <div className="relative flex flex-wrap items-end justify-between gap-x-6 gap-y-2">
-        <div>
-          <h2 id="work-heading" className="akazi-wipe text-3xl font-extrabold tracking-tight">
-            Browse by kind of work
-          </h2>
-          <p className="mt-1 text-sm text-[#b9d3c8]">Pick a field to filter the openings below.</p>
-        </div>
-        {filters.fn ? (
-          <Link
-            href={boardPath({ ...filters, fn: "", page: 1 })}
-            className="inline-flex items-center gap-1 text-sm font-semibold text-[#f5b942]"
-          >
-            <CloseIcon className="size-3.5 shrink-0" />
-            Show all work
-          </Link>
-        ) : null}
-      </div>
-      <ul className="akazi-kinds relative mt-5">
-        {kinds.map((item, index) => {
-          const active = filters.fn === item.id;
-          const count = model.functionCounts[item.id];
-          return (
-            <li
-              key={item.id}
-              className="akazi-kind"
-              data-open={item.id === openId ? "" : undefined}
-              style={{ "--i": index } as CSSProperties}
-            >
-              <Link
-                href={boardPath({ ...filters, fn: active ? "" : item.id, page: 1 })}
-                aria-current={active ? "true" : undefined}
-                className={`akazi-wipe-up relative block h-full overflow-hidden rounded-2xl bg-[#0b2a22] ${
-                  active ? "ring-2 ring-[#f5b942]" : ""
-                }`}
-              >
-                <Image
-                  src={WORK_PHOTOS[item.id] ?? WORK_PHOTOS.other}
-                  alt=""
-                  fill
-                  sizes="(min-width: 768px) 560px, 100vw"
-                  className="akazi-kind-photo object-cover"
-                />
-                <span className="absolute inset-0 bg-linear-to-t from-[#0b2a22] via-[#0b2a22]/55 to-[#0b2a22]/10" />
-                <span className="akazi-kind-rail" aria-hidden="true">
-                  <span className="akazi-kind-rail-label">{item.label}</span>
-                  <span className="rounded-full bg-[#f5b942] px-2 py-0.5 text-xs font-bold text-ink tabular-nums">
-                    {count}
-                  </span>
-                </span>
-                <span className="akazi-kind-body">
-                  <span className="flex items-baseline gap-3">
-                    <span className="text-2xl font-extrabold tracking-tight md:text-3xl">{item.label}</span>
-                    <span className="text-sm font-bold text-[#f5b942] tabular-nums">{count} open</span>
-                  </span>
-                  <span className="akazi-kind-blurb mt-1 block text-sm text-[#d6e8e0]">{WORK_BLURBS[item.id]}</span>
-                  <span className="akazi-kind-cta mt-4 inline-flex items-center gap-1.5 rounded-full bg-[#f5b942] px-4 py-2 text-sm font-bold text-ink">
-                    {active ? "Showing these roles" : `See ${count} roles`}
-                    <ChevronRightIcon />
-                  </span>
-                </span>
-              </Link>
-            </li>
-          );
-        })}
-      </ul>
-    </section>
-  );
-}
-
 /* The hero's main action: a plain GET form to the board, so it works before any script loads. */
 function HeroSearch({ filters }: { filters: JobFilters }) {
   return (
@@ -681,40 +578,37 @@ function AlertsBand() {
   return (
     <section
       aria-labelledby="alerts-band-title"
-      className="akazi-reveal relative mt-16 overflow-hidden rounded-[2rem] bg-[#0f3a30] px-6 py-10 text-white sm:px-10 sm:py-12"
+      className="akazi-reveal relative mt-10 overflow-hidden rounded-2xl bg-[#0f3a30] px-5 py-5 text-white sm:px-6"
     >
       <div aria-hidden="true" className="akazi-grain pointer-events-none absolute inset-0" />
-      <div
-        aria-hidden="true"
-        className="pointer-events-none absolute -top-24 -right-24 size-72 rounded-full bg-[#f5b942]/20 blur-3xl"
-      />
-      <div className="relative grid items-center gap-8 lg:grid-cols-[minmax(0,1fr)_minmax(0,28rem)]">
-        <div>
-          <span className="inline-flex size-12 items-center justify-center rounded-2xl bg-[#f5b942] text-ink">
-            <BellIcon className="size-6" />
+      <div className="relative grid items-center gap-4 lg:grid-cols-[minmax(0,1fr)_minmax(0,26rem)] lg:gap-8">
+        <div className="flex items-start gap-3">
+          <span className="mt-0.5 inline-flex size-9 shrink-0 items-center justify-center rounded-xl bg-[#f5b942] text-ink">
+            <BellIcon className="size-5" />
           </span>
-          <h2 id="alerts-band-title" className="akazi-wipe mt-5 text-3xl font-extrabold tracking-tight sm:text-4xl">
-            Get new roles in your field by email
-          </h2>
-          <p className="mt-3 max-w-lg text-base leading-7 text-[#d6e8e0]">
-            Tell us what you studied or do. We&apos;ll email you when a matching opening is posted, and you can stop
-            any time.
-          </p>
+          <div className="min-w-0">
+            <h2 id="alerts-band-title" className="text-lg font-extrabold tracking-tight sm:text-xl">
+              Get new roles in your field by email
+            </h2>
+            <p className="mt-0.5 text-sm leading-6 text-[#d6e8e0]">
+              Tell us what you studied or do. Stop any time.
+            </p>
+          </div>
         </div>
-        <form action="/alerts" method="get" className="flex flex-col gap-2 rounded-3xl bg-white/10 p-2 sm:flex-row sm:rounded-full">
-          <label className="flex-1">
+        <form action="/alerts" method="get" className="flex gap-2 rounded-full bg-white/10 p-1.5">
+          <label className="min-w-0 flex-1">
             <span className="sr-only">What you studied or do</span>
             <input
               name="studies"
               required
               maxLength={120}
-              placeholder="e.g. accounting, nursing, software"
-              className="min-h-12 w-full rounded-full bg-white px-5 text-base text-ink outline-none placeholder:text-[#6b7280] focus-visible:ring-3 focus-visible:ring-[#f5b942]"
+              placeholder="e.g. accounting"
+              className="min-h-11 w-full rounded-full bg-white px-4 text-base text-ink outline-none placeholder:text-[#6b7280] focus-visible:ring-3 focus-visible:ring-[#f5b942]"
             />
           </label>
           <button
             type="submit"
-            className="inline-flex min-h-12 items-center justify-center rounded-full bg-[#f5b942] px-6 text-sm font-extrabold whitespace-nowrap text-ink hover:bg-[#f0aa22]"
+            className="inline-flex min-h-11 items-center justify-center rounded-full bg-[#f5b942] px-4 text-sm font-extrabold whitespace-nowrap text-ink hover:bg-[#f0aa22] sm:px-5"
           >
             Set up alerts
           </button>

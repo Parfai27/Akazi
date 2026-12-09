@@ -92,7 +92,6 @@ async function InternshipsContent() {
         )}
 
         <FlyerSlot
-          kind="wide"
           className="mt-10"
           fallback={
             <div className="mt-10 grid gap-4 md:grid-cols-2">
