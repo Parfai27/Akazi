@@ -16,6 +16,7 @@ import { readJsonLd } from "./jsonld";
 import { readLever } from "./lever";
 import { readAirtel } from "./airtel";
 import { readBreezy } from "./breezy";
+import { readCareersPage } from "./careers-page";
 import { readMigration } from "./migration";
 import { readKigaliStore } from "./kigalistore";
 import { readLinkedIn } from "./linkedin";
@@ -65,6 +66,10 @@ async function readSource(source: JobSource): Promise<RawJob[]> {
   if (source.type === "micro1") return readMicro1();
   if (source.type === "kigalistore") return readKigaliStore();
   if (source.type === "linkedin") return readLinkedIn();
+  if (source.type === "careers-page") {
+    if (!source.boardToken) throw new Error("Missing careers-page site");
+    return readCareersPage(source.boardToken);
+  }
   return readHtml(source.careerUrl);
 }
 

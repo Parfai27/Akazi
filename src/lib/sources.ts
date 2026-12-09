@@ -14,7 +14,8 @@ export type SourceType =
   | "ashby"
   | "micro1"
   | "kigalistore"
-  | "linkedin";
+  | "linkedin"
+  | "careers-page";
 
 export type JobSource = {
   id: string;
@@ -58,6 +59,8 @@ export type JobSource = {
  *   its location line is remote and not locked to one country.
  * - kigalistore: the public Rwanda board at kigalistore.com. Each job page is one opening.
  * - linkedin: LinkedIn's public Rwanda job search. Apply opens the LinkedIn posting.
+ * - careers-page: boardToken is the site in {site}.careers-page.com. A recruiter's client named in the
+ *   advert becomes the company.
  *
  * Example:
  * { id: "acme", name: "Acme", careerUrl: "https://example.com/careers", type: "jsonld" }
@@ -283,5 +286,12 @@ export const jobSources: JobSource[] = [
     careerUrl: "https://www.linkedin.com/jobs/search?location=Rwanda",
     type: "linkedin",
     scope: "rwanda",
+  },
+  {
+    id: "right-seat",
+    name: "Right Seat",
+    careerUrl: "https://right-seat-2.careers-page.com",
+    type: "careers-page",
+    boardToken: "right-seat-2",
   },
 ];

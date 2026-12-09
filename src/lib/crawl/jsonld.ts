@@ -62,7 +62,7 @@ function workHint(job: JsonLd): WorkMode | undefined {
   return undefined;
 }
 
-function postingsFromHtml(html: string, pageUrl: string): RawJob[] {
+export function postingsFromHtml(html: string, pageUrl: string): RawJob[] {
   const $ = cheerio.load(html);
   const nodes: JsonLd[] = [];
   $("script[type='application/ld+json'], script[type=\"application/ld+json\"]").each((_, element) => {
