@@ -141,6 +141,8 @@ type SharedState = {
   unsaved: Map<string, DayCount>;
   flushTimer: NodeJS.Timeout | null;
   reading: Map<string, Promise<Buffer | null>>;
+  /** Goes up with every save, so a list read that started before a save cannot put the old list back. */
+  version: number;
 };
 const shared: SharedState = ((globalThis as { __akaziFlyers?: SharedState }).__akaziFlyers ??= {
   listed: null,
@@ -150,7 +152,9 @@ const shared: SharedState = ((globalThis as { __akaziFlyers?: SharedState }).__a
   unsaved: new Map(),
   flushTimer: null,
   reading: new Map(),
+  version: 0,
 });
+shared.version ??= 0;
 const refreshContext = new AsyncResource("flyer-list-refresh");
 const LIST_FRESH_MS = 60_000;
 
@@ -186,10 +190,12 @@ async function saveList(change: (flyers: Flyer[]) => Flyer[]) {
 
 function refreshList() {
   if (shared.listing) return shared.listing;
+  const started = shared.version;
   shared.listing = fetchList()
     .then((value) => {
-      shared.listed = { ...value, at: Date.now() };
-      return value;
+      // A save while this read was on its way is newer than what it brought back.
+      if (started === shared.version) shared.listed = { ...value, at: Date.now() };
+      return shared.listed ?? value;
     })
     .finally(() => {
       shared.listing = null;
@@ -222,6 +228,7 @@ export async function findFlyer(id: string) {
 }
 
 function remember(flyers: Flyer[]) {
+  shared.version += 1;
   shared.listed = { flyers, ok: true, at: Date.now() };
   writeLocalIndex(flyers);
 }
@@ -306,7 +313,8 @@ export async function removeFlyer(id: string) {
   const flyer = await findFlyer(id);
   if (!flyer) return false;
   if (!(await saveList((flyers) => flyers.filter((item) => item.id !== id)))) return false;
-  if (hookReady()) await forgetStoredFile(imageFile(id));
+  // The image file is tidied away in the background: the flyer is already gone from the list, so nobody waits on it.
+  if (hookReady()) void forgetStoredFile(imageFile(id)).catch(() => {});
   fs.rmSync(imagePath(id), { force: true });
   return true;
 }

@@ -46,12 +46,12 @@ function rate(clicks: number, views: number) {
   return views > 0 ? `${((clicks / views) * 100).toFixed(1)}%` : "–";
 }
 
-type Search = { saved?: string; error?: string };
+type Search = { saved?: string; deleted?: string; error?: string };
 
 export default async function FlyersPage({ searchParams }: { searchParams: Promise<Search> }) {
   await connection();
   if (!(await isAdmin())) redirect("/admin");
-  const [{ saved, error }, { flyers, ok }, { totals }] = await Promise.all([searchParams, listFlyers(), flyerTotals()]);
+  const [{ saved, deleted, error }, { flyers, ok }, { totals }] = await Promise.all([searchParams, listFlyers(), flyerTotals()]);
   const today = kigaliDay();
   const live = flyers.filter((flyer) => flyerStatus(flyer, today) === "live").length;
   let recentViews = 0;
@@ -75,6 +75,11 @@ export default async function FlyersPage({ searchParams }: { searchParams: Promi
           className="rounded-2xl border border-forest/25 bg-mint-50 px-5 py-3 text-sm font-semibold text-forest"
         >
           The flyer for {saved} is saved.
+        </p>
+      ) : null}
+      {deleted ? (
+        <p role="status" className="rounded-2xl border border-forest/25 bg-mint-50 px-5 py-3 text-sm font-semibold text-forest">
+          The flyer is deleted.
         </p>
       ) : null}
       {error ? (
