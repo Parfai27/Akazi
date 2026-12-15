@@ -3,6 +3,7 @@ import { connection } from "next/server";
 import { sqlite } from "@/db";
 import { functionLabel, jobFunction } from "@/lib/organize";
 import { loadKeptMail, restoreStudyRecords, signupCv, viewerCounts, viewKey, type KeptMail } from "@/lib/record-log";
+import { presentMail, type MailRow, type MailSummary } from "@/lib/mail-rows";
 import { loadRememberedVisits, mergeVisits } from "@/lib/visit-log";
 
 export type OpeningRow = {
@@ -38,17 +39,7 @@ export type SourceRow = {
   totalCount: number;
 };
 
-export type MailRow = {
-  id: number;
-  name: string;
-  email: string;
-  title: string;
-  status: string;
-  detail: string;
-  createdAt: string;
-};
-
-export type MailSummary = { sent: number; queued: number; failed: number };
+export type { MailRow, MailSummary } from "@/lib/mail-rows";
 
 export type RecentOpen = {
   day: string;
@@ -189,38 +180,6 @@ export async function getSourceRows(): Promise<SourceRow[]> {
       };
     })
     .sort((a, b) => b.openCount - a.openCount || a.name.localeCompare(b.name));
-}
-
-function mailDetail(detail: string) {
-  if (!detail || detail === "error") return "The mail service could not send this note.";
-  return detail;
-}
-
-function presentMail(rows: MailRow[]): { summary: MailSummary; rows: MailRow[] } {
-  const groups = new Map<string, MailRow & { count: number }>();
-  for (const row of rows) {
-    const key = `${row.email}|${row.status}|${(row.createdAt || "").slice(0, 16)}`;
-    const found = groups.get(key);
-    if (found) found.count += 1;
-    else groups.set(key, { ...row, count: 1, detail: mailDetail(row.detail) });
-  }
-  const grouped = [...groups.values()].sort((a, b) => (b.createdAt || "").localeCompare(a.createdAt || ""));
-  const summary = { sent: 0, queued: 0, failed: 0 };
-  for (const row of grouped) {
-    if (row.status === "sent" || row.status === "queued" || row.status === "failed") summary[row.status] += 1;
-  }
-  return {
-    summary,
-    rows: grouped.slice(0, 40).map((row, index) => ({
-      id: index + 1,
-      name: row.name,
-      email: row.email,
-      title: row.count === 1 ? row.title : `${row.count} roles, including ${row.title}`,
-      status: row.status,
-      detail: row.detail,
-      createdAt: row.createdAt,
-    })),
-  };
 }
 
 function mailFromKept(kept: KeptMail[]) {
