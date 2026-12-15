@@ -17,6 +17,9 @@ services:
         value: https://akazi.co.rw
       - key: ADMIN_PASSWORD
         generateValue: true
+      # Signs the unsubscribe links in alert emails. Changing it stops the links in emails already sent from working.
+      - key: UNSUBSCRIBE_SECRET
+        generateValue: true
       - key: ADSENSE_CLIENT
         value: ca-pub-5649671721567993
       - key: ADSENSE_SLOT

@@ -24,6 +24,9 @@ export type AlertRow = {
   studies: string;
   hasCv: boolean;
   createdAt: string;
+  /** Set when the person used the unsubscribe link in an alert email. */
+  unsubscribedAt: string | null;
+  unsubscribeReason: string;
 };
 
 export type SourceRow = {
@@ -113,11 +116,22 @@ export async function listSignups(): Promise<AlertRow[]> {
   await restoreStudyRecords();
   const rows = sqlite()
     .prepare(
-      `SELECT id, name, email, studies, created_at AS createdAt, length(cv_text) AS cvLength, length(cv_file) AS fileLength
+      `SELECT id, name, email, studies, created_at AS createdAt, length(cv_text) AS cvLength, length(cv_file) AS fileLength,
+              unsubscribed_at AS unsubscribedAt, unsubscribe_reason AS unsubscribeReason
        FROM subscribers
        ORDER BY created_at DESC`,
     )
-    .all() as { id: number; name: string; email: string; studies: string; createdAt: string; cvLength: number; fileLength: number | null }[];
+    .all() as {
+    id: number;
+    name: string;
+    email: string;
+    studies: string;
+    createdAt: string;
+    cvLength: number;
+    fileLength: number | null;
+    unsubscribedAt: string | null;
+    unsubscribeReason: string;
+  }[];
   return rows.map((row) => ({
     id: row.id,
     name: row.name,
@@ -125,6 +139,8 @@ export async function listSignups(): Promise<AlertRow[]> {
     studies: row.studies,
     hasCv: row.cvLength > 40 || Number(row.fileLength) > 0,
     createdAt: row.createdAt,
+    unsubscribedAt: row.unsubscribedAt,
+    unsubscribeReason: row.unsubscribeReason ?? "",
   }));
 }
 
