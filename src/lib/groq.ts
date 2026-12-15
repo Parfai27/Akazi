@@ -22,31 +22,70 @@ export async function groqJson(
   // Strict schemas only work on some Groq models; the others get plain JSON mode.
   const strict = /^openai\/gpt-oss|^qwen\/qwen3\.8/.test(model);
 
-  try {
-    const response = await fetch("https://api.groq.com/openai/v1/chat/completions", {
-      method: "POST",
-      headers: { "content-type": "application/json", authorization: `Bearer ${key}` },
-      signal: AbortSignal.timeout(TIMEOUT_MS),
-      body: JSON.stringify({
-        model,
-        messages,
-        temperature: options.temperature ?? 0.5,
-        max_completion_tokens: options.maxTokens ?? 1024,
-        ...(model.startsWith("openai/gpt-oss") ? { reasoning_effort: "low" } : {}),
-        response_format: strict
-          ? { type: "json_schema", json_schema: { name: schema.name, strict: true, schema: schema.schema } }
-          : { type: "json_object" },
-      }),
-    });
-    if (!response.ok) {
-      console.error(`AI request failed: ${response.status} ${(await response.text()).slice(0, 300)}`);
+  const body = JSON.stringify({
+    model,
+    messages,
+    temperature: options.temperature ?? 0.5,
+    max_completion_tokens: options.maxTokens ?? 1024,
+    ...(model.startsWith("openai/gpt-oss") ? { reasoning_effort: "low" } : {}),
+    response_format: strict
+      ? { type: "json_schema", json_schema: { name: schema.name, strict: true, schema: schema.schema } }
+      : { type: "json_object" },
+  });
+
+  // gpt-oss sometimes sends its answer as a call to a tool named after the schema, which Groq refuses because no
+  // tools were offered. The answer is still in the error, so it is read from there; failing that, ask once more.
+  for (let attempt = 0; attempt < 2; attempt += 1) {
+    try {
+      const response = await fetch("https://api.groq.com/openai/v1/chat/completions", {
+        method: "POST",
+        headers: { "content-type": "application/json", authorization: `Bearer ${key}` },
+        signal: AbortSignal.timeout(TIMEOUT_MS),
+        body,
+      });
+      if (!response.ok) {
+        const text = await response.text();
+        if (response.status === 400 && toolUseFailed(text)) {
+          const recovered = fromFailedToolCall(text);
+          if (recovered) return recovered;
+          continue;
+        }
+        console.error(`AI request failed: ${response.status} ${text.slice(0, 300)}`);
+        return null;
+      }
+      const data = (await response.json()) as { choices?: { message?: { content?: string } }[] };
+      return asObject(JSON.parse(data.choices?.[0]?.message?.content ?? ""));
+    } catch (error) {
+      console.error("AI request failed", error instanceof Error ? error.message : error);
       return null;
     }
-    const data = (await response.json()) as { choices?: { message?: { content?: string } }[] };
-    const parsed = JSON.parse(data.choices?.[0]?.message?.content ?? "") as unknown;
-    return parsed && typeof parsed === "object" ? (parsed as Record<string, unknown>) : null;
-  } catch (error) {
-    console.error("AI request failed", error instanceof Error ? error.message : error);
+  }
+  console.error("AI request failed: the model answered with a tool call twice");
+  return null;
+}
+
+function asObject(value: unknown): Record<string, unknown> | null {
+  return value && typeof value === "object" && !Array.isArray(value) ? (value as Record<string, unknown>) : null;
+}
+
+function toolUseFailed(errorText: string) {
+  try {
+    return (JSON.parse(errorText) as { error?: { code?: string } }).error?.code === "tool_use_failed";
+  } catch {
+    return false;
+  }
+}
+
+/** The answer inside a refused tool call: `{"name": ..., "arguments": {...}}`, with arguments as an object or text. */
+export function fromFailedToolCall(errorText: string): Record<string, unknown> | null {
+  try {
+    const failed = (JSON.parse(errorText) as { error?: { failed_generation?: unknown } }).error?.failed_generation;
+    if (typeof failed !== "string") return null;
+    const call = asObject(JSON.parse(failed));
+    if (!call) return null;
+    const args = typeof call.arguments === "string" ? JSON.parse(call.arguments) : call.arguments;
+    return asObject(args ?? (call.name === undefined ? call : null));
+  } catch {
     return null;
   }
 }
