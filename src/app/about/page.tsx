@@ -1,6 +1,9 @@
+import Image from "next/image";
 import Link from "next/link";
 import { ApplyIcon, CompanyHero, FeatureCard, MarkIcon, PeopleIcon, SourceIcon } from "@/components/company-page";
+import { ExternalIcon } from "@/components/icons";
 import { getPublicStats } from "@/lib/jobs";
+import { PARTNERS } from "@/lib/partners";
 import { CANONICAL_HOST, CANONICAL_ORIGIN, CONTACT_EMAIL, pageMeta } from "@/lib/site";
 
 export const metadata = pageMeta({
@@ -9,6 +12,42 @@ export const metadata = pageMeta({
   path: "/about",
 });
 
+const adds = [
+  {
+    title: "Alerts that match you",
+    text: "Tell Akazi what you studied, or share your CV, and it emails you when a new opening fits. Every email has a link to unsubscribe.",
+  },
+  {
+    title: "One listing per opening",
+    text: "When the same role is posted in several places, Akazi shows it once, and it removes roles when their deadline passes or the employer takes them down.",
+  },
+  {
+    title: "Deadlines up front",
+    text: "Each listing shows when it closes, and the board puts the roles closing soonest where you will see them.",
+  },
+  {
+    title: "Guides written for Rwanda",
+    text: "Practical guides on public service applications, CVs, internships, interviews, remote work, and spotting fake adverts.",
+  },
+  {
+    title: "Notes on employers",
+    text: "Short profiles of employers that hire here: what they do, what they hire for, and how to apply.",
+  },
+  {
+    title: "Work in Rwanda first",
+    text: "The main board is for roles in Kigali and across the country. Remote roles with employers abroad have their own page, with what to check before you apply.",
+  },
+];
+
+const SOVIRA_SERVICES = [
+  "Websites and web apps",
+  "Custom software",
+  "AI assistants and automation",
+  "Dashboards and data",
+  "Online booking and sales platforms",
+  "IT support for your team",
+];
+
 const steps = [
   {
     title: "Public pages are read",
@@ -16,7 +55,7 @@ const steps = [
   },
   {
     title: "You compare them in one place",
-    text: "Narrow the list to Kigali, the rest of the country, or remote work. Each opening keeps a link back to the original posting.",
+    text: "Narrow the list to Kigali or the rest of the country, or open the remote page for work you can do from here. Each opening keeps a link back to the original posting.",
   },
   {
     title: "You apply with the employer",
@@ -101,8 +140,9 @@ export default async function AboutPage() {
             </FeatureCard>
             <FeatureCard icon={<SourceIcon />} title="Where listings come from">
               <p>
-                Sources include company boards, NGOs, and public institutions. The long advert on a job page is the
-                employer&apos;s text. The short summary and the apply notes are written for Akazi.
+                Sources include company boards, NGOs, and public institutions. The short summary and the apply notes
+                on a job page are written for Akazi; for the full advert, Akazi links to the employer&apos;s own
+                posting instead of copying it.
               </p>
               <p>Always confirm the details on the employer&apos;s site before you apply.</p>
             </FeatureCard>
@@ -113,6 +153,36 @@ export default async function AboutPage() {
               </p>
             </FeatureCard>
           </div>
+        </section>
+
+        <section className="mt-14" aria-labelledby="adds-title">
+          <h2 id="adds-title" className="akazi-wipe text-3xl font-extrabold tracking-tight text-ink">
+            What Akazi adds
+          </h2>
+          <p className="mt-4 max-w-2xl text-base leading-7 text-muted">
+            Finding work in Rwanda can mean checking dozens of career sites, WhatsApp groups and notice boards, and
+            still missing deadlines. Gathering the openings is the start. These are the parts Akazi
+            builds on top:
+          </p>
+          <ul className="mt-6 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+            {adds.map((item) => (
+              <li key={item.title} className="akazi-reveal rounded-2xl border border-line bg-card p-5">
+                <h3 className="text-lg font-extrabold tracking-tight text-ink">{item.title}</h3>
+                <p className="mt-2 text-sm leading-6 text-muted">{item.text}</p>
+              </li>
+            ))}
+          </ul>
+          <p className="mt-4 text-sm text-muted">
+            Start with the{" "}
+            <Link href="/guides" className="font-semibold text-forest underline underline-offset-2">
+              guides
+            </Link>{" "}
+            or{" "}
+            <Link href="/alerts" className="font-semibold text-forest underline underline-offset-2">
+              set up an alert
+            </Link>
+            .
+          </p>
         </section>
 
         <section className="mt-14" aria-labelledby="steps-title">
@@ -130,6 +200,63 @@ export default async function AboutPage() {
               </li>
             ))}
           </ol>
+        </section>
+
+        <section
+          aria-labelledby="builder-title"
+          className="mt-14 overflow-hidden rounded-[1.75rem] bg-linear-to-br from-[#081a15] via-[#0d2b24] to-[#14463a] px-6 py-10 text-white sm:px-10"
+        >
+          <div className="grid gap-10 lg:grid-cols-[minmax(0,1fr)_minmax(0,22rem)] lg:items-center">
+            <div>
+              <p className="flex items-center gap-3 text-sm font-semibold text-[#d6e8e0]">
+                <Image src={PARTNERS["sovira-tech"].logo} alt="" width={36} height={36} unoptimized className="size-9 rounded-xl" />
+                Built by Sovira Tech
+              </p>
+              <h2 id="builder-title" className="mt-4 max-w-xl text-3xl leading-tight font-extrabold tracking-tight sm:text-4xl">
+                The team behind Akazi can build <span className="text-[#f5b942]">yours</span>.
+              </h2>
+              <p className="mt-4 max-w-xl text-base leading-7 text-[#d6e8e0]">
+                Akazi was designed and built by Sovira Tech, a software company in Kigali. It is one of six products the
+                team has launched, alongside Ishurio, a school management system for Rwandan schools, and Selz, an online
+                grocery shop for Kigali. Sovira Tech works with businesses in Rwanda and abroad, from a first website to
+                AI tools and IT support.
+              </p>
+              <div className="mt-6 flex flex-wrap gap-3">
+                <a
+                  href={PARTNERS["sovira-tech"].href}
+                  target="_blank"
+                  rel="sponsored noopener noreferrer"
+                  className="inline-flex min-h-12 items-center gap-2 rounded-full bg-[#f5b942] px-6 text-sm font-extrabold text-ink hover:bg-[#f0aa22]"
+                >
+                  Get a free quote
+                  <ExternalIcon />
+                  <span className="sr-only">(opens in a new tab)</span>
+                </a>
+                <a
+                  href="https://sovira-tech.vercel.app/"
+                  target="_blank"
+                  rel="sponsored noopener noreferrer"
+                  className="inline-flex min-h-12 items-center gap-2 rounded-full border border-white/25 px-6 text-sm font-semibold text-white hover:bg-white/10"
+                >
+                  See their work
+                  <ExternalIcon />
+                  <span className="sr-only">(opens in a new tab)</span>
+                </a>
+              </div>
+              <p className="mt-3 text-sm text-[#d6e8e0]">A written quote with scope, timeline and cost within one working day, with no commitment.</p>
+            </div>
+            <ul className="grid gap-2 sm:grid-cols-2 lg:grid-cols-1">
+              {SOVIRA_SERVICES.map((service) => (
+                <li
+                  key={service}
+                  className="flex items-center gap-3 rounded-2xl border border-white/15 bg-white/10 px-4 py-3 text-sm font-semibold"
+                >
+                  <span aria-hidden="true" className="size-2 shrink-0 rounded-full bg-[#f5b942]" />
+                  {service}
+                </li>
+              ))}
+            </ul>
+          </div>
         </section>
 
         <section className="mt-14 rounded-2xl bg-forest px-6 py-8 text-card sm:flex sm:items-center sm:justify-between sm:gap-8 sm:px-8">

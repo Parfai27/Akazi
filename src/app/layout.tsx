@@ -138,13 +138,14 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
                       links={[
                         { href: "/?shelf=kigali", label: "Kigali" },
                         { href: "/?shelf=country", label: "Elsewhere" },
-                        { href: "/?shelf=remote", label: "Remote" },
+                        { href: "/remote", label: "Remote" },
                         { href: "/internships", label: "Internships" },
                       ]}
                     />
                     <FooterColumn
                       title="Company"
                       links={[
+                        { href: "/guides", label: "Guides" },
                         { href: "/about", label: "About" },
                         { href: "/contact", label: "Contact" },
                         { href: "/terms", label: "Terms & privacy" },
