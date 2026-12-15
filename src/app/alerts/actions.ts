@@ -77,7 +77,8 @@ export async function subscribe(_prev: AlertState, formData: FormData): Promise<
   let subscriberId = existing?.id;
   if (existing) {
     db.update(subscribers)
-      .set({ name, studies, cvText, consentAt: now, updatedAt: now })
+      // Signing up again after unsubscribing turns alerts back on.
+      .set({ name, studies, cvText, consentAt: now, updatedAt: now, unsubscribedAt: null, unsubscribeReason: "" })
       .where(eq(subscribers.id, existing.id))
       .run();
   } else {

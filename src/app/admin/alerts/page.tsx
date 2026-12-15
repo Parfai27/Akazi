@@ -1,6 +1,6 @@
 import { redirect } from "next/navigation";
 import { AlertTable } from "@/components/alert-table";
-import { BellIcon, CalendarIcon, FileIcon, UsersIcon } from "@/components/console/icons";
+import { BellIcon, CalendarIcon, FileIcon, LogoutIcon, UsersIcon } from "@/components/console/icons";
 import { Card, EmptyState, Kpi, PageHeader } from "@/components/console/ui";
 import { isAdmin } from "@/lib/admin-auth";
 import { getAlertRows } from "@/lib/staff-directory";
@@ -19,19 +19,21 @@ export default async function AlertsPage() {
   const thisMonth = rows.filter((row) => row.createdAt.startsWith(month)).length;
   const withCv = rows.filter((row) => row.hasCv).length;
   const withStudies = rows.filter((row) => row.studies.trim()).length;
+  const unsubscribed = rows.filter((row) => row.unsubscribedAt).length;
 
   return (
     <div className="grid gap-6">
       <PageHeader
         eyebrow="People"
         title="Alert signups"
-        description="People who agreed to be emailed when an opening matches their studies or CV. Remove someone if they ask to stop. These details are never sold."
+        description="People who agreed to be emailed when an opening matches their studies or CV. Anyone who used the unsubscribe link stays listed with their reason but gets no more alerts. These details are never sold."
       />
-      <section className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4" aria-label="Signup summary">
+      <section className="grid gap-4 sm:grid-cols-2 xl:grid-cols-5" aria-label="Signup summary">
         <Kpi label="All signups" value={rows.length} icon={<UsersIcon className="size-[18px]" />} />
         <Kpi label="This month" value={thisMonth} icon={<CalendarIcon className="size-[18px]" />} tone="blue" />
         <Kpi label="Shared a CV" value={withCv} icon={<FileIcon className="size-[18px]" />} tone="amber" />
         <Kpi label="Gave their studies" value={withStudies} icon={<BellIcon className="size-[18px]" />} tone="violet" />
+        <Kpi label="Unsubscribed" value={unsubscribed} icon={<LogoutIcon className="size-[18px]" />} tone="red" />
       </section>
       {rows.length === 0 ? (
         <Card>

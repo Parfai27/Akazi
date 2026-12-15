@@ -11,13 +11,16 @@ import { formatPosted } from "@/lib/url";
 export function AlertTable({ rows }: { rows: AlertRow[] }) {
   const [query, setQuery] = useState("");
   const [onlyCv, setOnlyCv] = useState(false);
+  const [status, setStatus] = useState<"all" | "subscribed" | "unsubscribed">("all");
   const shown = useMemo(() => {
     const q = query.trim().toLowerCase();
     return rows.filter((row) => {
       if (onlyCv && !row.hasCv) return false;
-      return !q || `${row.name}\n${row.email}\n${row.studies}`.toLowerCase().includes(q);
+      if (status === "subscribed" && row.unsubscribedAt) return false;
+      if (status === "unsubscribed" && !row.unsubscribedAt) return false;
+      return !q || `${row.name}\n${row.email}\n${row.studies}\n${row.unsubscribeReason}`.toLowerCase().includes(q);
     });
-  }, [onlyCv, query, rows]);
+  }, [onlyCv, query, rows, status]);
 
   return (
     <Card>
@@ -28,7 +31,7 @@ export function AlertTable({ rows }: { rows: AlertRow[] }) {
           <input
             value={query}
             onChange={(event) => setQuery(event.target.value)}
-            placeholder="Search name, email, or studies…"
+            placeholder="Search name, email, studies, or reason…"
             autoComplete="off"
             className={`${field} pl-10`}
           />
@@ -36,6 +39,18 @@ export function AlertTable({ rows }: { rows: AlertRow[] }) {
         <label className="inline-flex h-11 cursor-pointer items-center gap-2 rounded-xl border border-sage-200 bg-white px-3.5 text-sm font-semibold text-ink">
           <input type="checkbox" checked={onlyCv} onChange={(event) => setOnlyCv(event.target.checked)} className="size-4 accent-forest" />
           With a CV
+        </label>
+        <label className="block">
+          <span className="sr-only">Show</span>
+          <select
+            value={status}
+            onChange={(event) => setStatus(event.target.value as typeof status)}
+            className={`${field} w-auto pr-8`}
+          >
+            <option value="all">Everyone</option>
+            <option value="subscribed">Subscribed</option>
+            <option value="unsubscribed">Unsubscribed</option>
+          </select>
         </label>
         <a href="/admin/export?kind=alerts" className={`${buttonQuiet} ml-auto`}>
           <DownloadIcon className="size-4" />
@@ -49,12 +64,13 @@ export function AlertTable({ rows }: { rows: AlertRow[] }) {
         </EmptyState>
       ) : (
         <DataTable
-          minWidth="50rem"
+          minWidth="58rem"
           head={
             <>
               <th className={th}>Person</th>
               <th className={th}>Studies</th>
               <th className={th}>CV</th>
+              <th className={th}>Alerts</th>
               <th className={th}>Signed up</th>
               <th className={th}>
                 <span className="sr-only">Actions</span>
@@ -81,6 +97,18 @@ export function AlertTable({ rows }: { rows: AlertRow[] }) {
                 </td>
                 <td className={td}>
                   {row.hasCv ? <StatusPill tone="green">Attached</StatusPill> : <StatusPill tone="gray">None</StatusPill>}
+                </td>
+                <td className={td}>
+                  {row.unsubscribedAt ? (
+                    <div className="max-w-[16rem]">
+                      <StatusPill tone="red">Unsubscribed {formatPosted(row.unsubscribedAt)}</StatusPill>
+                      <p className="mt-1 line-clamp-2 text-xs text-sage-600" title={row.unsubscribeReason || undefined}>
+                        {row.unsubscribeReason || "No reason given"}
+                      </p>
+                    </div>
+                  ) : (
+                    <StatusPill tone="green">Subscribed</StatusPill>
+                  )}
                 </td>
                 <td className={`${td} whitespace-nowrap text-sage-600`}>{formatPosted(row.createdAt)}</td>
                 <td className={`${td} text-right`}>

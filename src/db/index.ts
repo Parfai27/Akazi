@@ -122,6 +122,12 @@ function openDatabase() {
   if (!subscriberColumns.some((column) => column.name === "cv_type")) {
     sqlite.exec("ALTER TABLE subscribers ADD COLUMN cv_type TEXT NOT NULL DEFAULT ''");
   }
+  if (!subscriberColumns.some((column) => column.name === "unsubscribed_at")) {
+    sqlite.exec("ALTER TABLE subscribers ADD COLUMN unsubscribed_at TEXT");
+  }
+  if (!subscriberColumns.some((column) => column.name === "unsubscribe_reason")) {
+    sqlite.exec("ALTER TABLE subscribers ADD COLUMN unsubscribe_reason TEXT NOT NULL DEFAULT ''");
+  }
   if (!subscriberColumns.some((column) => column.name === "cv_file")) {
     sqlite.exec("ALTER TABLE subscribers ADD COLUMN cv_file BLOB");
   }

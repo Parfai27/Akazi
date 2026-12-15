@@ -12,6 +12,9 @@ export type KeptSubscriber = {
   updatedAt: string;
   /** Jobs already emailed, as `sourceId` + tab + `externalId`. */
   sent?: string[];
+  /** Set when the person unsubscribed; cleared when they sign up again. */
+  unsubscribedAt?: string | null;
+  unsubscribeReason?: string;
 };
 
 export type KeptMail = {
@@ -173,6 +176,8 @@ function subscriberPayload(row: KeptSubscriber) {
     consentAt: row.consentAt || row.createdAt,
     createdAt: row.createdAt,
     updatedAt: row.updatedAt || row.createdAt,
+    unsubscribedAt: row.unsubscribedAt || null,
+    unsubscribeReason: row.unsubscribedAt ? cleanText(row.unsubscribeReason || "", 500) : "",
     sent,
   };
   let payload = JSON.stringify(body);
@@ -445,14 +450,16 @@ export async function rememberSent(email: string, keys: string[]) {
 function applyBundle(bundle: KeptBundle) {
   const db = sqlite();
   const upsertPerson = db.prepare(
-    `INSERT INTO subscribers (name, email, studies, cv_text, consent_at, created_at, updated_at)
-     VALUES (?, ?, ?, ?, ?, ?, ?)
+    `INSERT INTO subscribers (name, email, studies, cv_text, consent_at, created_at, updated_at, unsubscribed_at, unsubscribe_reason)
+     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
      ON CONFLICT(email) DO UPDATE SET
        name = excluded.name,
        studies = excluded.studies,
        cv_text = excluded.cv_text,
        consent_at = excluded.consent_at,
-       updated_at = excluded.updated_at
+       updated_at = excluded.updated_at,
+       unsubscribed_at = excluded.unsubscribed_at,
+       unsubscribe_reason = excluded.unsubscribe_reason
      WHERE excluded.updated_at >= subscribers.updated_at`,
   );
   const findPerson = db.prepare("SELECT id FROM subscribers WHERE email = ?");
@@ -477,6 +484,8 @@ function applyBundle(bundle: KeptBundle) {
         person.consentAt || person.createdAt,
         person.createdAt,
         person.updatedAt || person.createdAt,
+        person.unsubscribedAt || null,
+        person.unsubscribedAt ? cleanText(person.unsubscribeReason || "", 500) : "",
       );
       const stored = findPerson.get(person.email) as { id: number } | undefined;
       for (const key of person.sent ?? []) {

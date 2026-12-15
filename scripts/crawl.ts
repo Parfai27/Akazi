@@ -2,7 +2,8 @@ import { checkpointDatabase } from "../src/db";
 import { crawlAll } from "../src/lib/crawl/run";
 
 async function main() {
-  const result = await crawlAll();
+  // Alerts go out from the running server's crawls, so the build's crawl only collects roles.
+  const result = await crawlAll({ notify: process.argv.includes("--notify") });
   console.log(
     `Crawl ${result.status}: ${result.jobsSeen} open, ${result.jobsNew} new, ${result.failures} source errors`,
   );

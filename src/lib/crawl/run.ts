@@ -5,7 +5,7 @@ import { jobSources, type JobSource } from "../sources";
 import { deadlineKind } from "../organize";
 import { classifyPosting, mentionsRwanda, remoteFromAnywhere } from "../tag";
 import { extractDeadline } from "../url";
-import { notifyNewJobs } from "../alerts";
+import { notifyMatches } from "../alerts";
 import { jobKey } from "../job-key";
 import { restoreStudyRecords, sentHistoryRestored } from "../record-log";
 import { syncJobArchive } from "../job-archive";
@@ -231,7 +231,6 @@ export async function crawlAll(options?: { notify?: boolean }) {
   let jobsSeen = 0;
   let jobsNew = 0;
   let failures = 0;
-  const newJobIds: number[] = [];
   const readSources = new Set<string>();
 
   for (const source of jobSources) {
@@ -248,7 +247,6 @@ export async function crawlAll(options?: { notify?: boolean }) {
       const createdIds = saveSourceJobs(source, relevant, new Date().toISOString(), reviewed);
       jobsSeen += relevant.length;
       jobsNew += createdIds.length;
-      newJobIds.push(...createdIds);
       readSources.add(source.id);
       notes.push(`${source.name}: ${relevant.length} open, ${createdIds.length} new`);
     } catch (error) {
@@ -269,7 +267,7 @@ export async function crawlAll(options?: { notify?: boolean }) {
     notes.push("Alerts: skipped because the record of roles already emailed could not be read");
   } else if (options?.notify !== false) {
     try {
-      const alertNote = await notifyNewJobs(newJobIds);
+      const alertNote = await notifyMatches();
       if (alertNote) notes.push(alertNote);
     } catch (error) {
       notes.push(`Alerts: ${errorMessage(error)}`);

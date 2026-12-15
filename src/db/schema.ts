@@ -68,6 +68,10 @@ export const subscribers = sqliteTable("subscribers", {
   consentAt: text("consent_at").notNull(),
   createdAt: text("created_at").notNull(),
   updatedAt: text("updated_at").notNull(),
+  /** When the person used the unsubscribe link. They stay listed for staff but get no more alerts. */
+  unsubscribedAt: text("unsubscribed_at"),
+  /** What the person picked or wrote on the unsubscribe page. */
+  unsubscribeReason: text("unsubscribe_reason").notNull().default(""),
 });
 
 export const notifications = sqliteTable(

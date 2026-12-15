@@ -1,10 +1,11 @@
-import { and, eq, inArray, ne } from "drizzle-orm";
+import { and, eq, inArray, isNull, ne } from "drizzle-orm";
 import nodemailer from "nodemailer";
 import { db } from "../db";
 import { jobs, notifications, subscribers, type JobRecord, type SubscriberRecord } from "../db/schema";
 import { matchesProfile } from "./match";
 import { deadlineOpen } from "./organize";
 import { rememberMail, rememberSent } from "./record-log";
+import { unsubscribeLink } from "./unsubscribe";
 import { deadlineLabel } from "./url";
 
 export type AlertResult = {
@@ -45,7 +46,7 @@ async function deliverViaHook(to: string, subject: string, text: string, html: s
   }
 }
 
-async function deliverViaSmtp(to: string, subject: string, text: string, html: string) {
+async function deliverViaSmtp(to: string, subject: string, text: string, html: string, unsubscribe?: string) {
   const port = Number(process.env.SMTP_PORT || 587);
   const transport = nodemailer.createTransport({
     host: process.env.SMTP_HOST,
@@ -65,12 +66,14 @@ async function deliverViaSmtp(to: string, subject: string, text: string, html: s
     subject,
     text,
     html,
+    // Lets mail apps show their own Unsubscribe button; it opens the same page as the link in the email.
+    ...(unsubscribe ? { headers: { "List-Unsubscribe": `<${unsubscribe}>` } } : {}),
   });
 }
 
-async function deliver(to: string, subject: string, text: string, html: string) {
+async function deliver(to: string, subject: string, text: string, html: string, unsubscribe?: string) {
   if (hookReady()) return deliverViaHook(to, subject, text, html);
-  await deliverViaSmtp(to, subject, text, html);
+  await deliverViaSmtp(to, subject, text, html, unsubscribe);
 }
 
 function remember(subscriberId: number, jobId: number, status: string, detail: string | null, now: string) {
@@ -125,10 +128,11 @@ function alertIntro(count: number) {
 
 const EMAIL_ROLE_LIMIT = 12;
 
-function alertMessage(person: Pick<SubscriberRecord, "name">, openings: JobRecord[], more = 0) {
+function alertMessage(person: Pick<SubscriberRecord, "name" | "email">, openings: JobRecord[], more = 0) {
   const home = siteUrl();
   const intro = alertIntro(openings.length);
-  const stop = "You asked Akazi to send these notes. Reply to this email if you want them to stop.";
+  const stop = "You get these notes because you signed up for Akazi email alerts.";
+  const leave = unsubscribeLink(home, person.email);
   const roles = openings.map((job) => {
     const where = [job.location || "Location not listed", job.workMode === "remote" ? "Remote" : job.workMode === "hybrid" ? "Hybrid" : ""]
       .filter(Boolean)
@@ -151,6 +155,9 @@ function alertMessage(person: Pick<SubscriberRecord, "name">, openings: JobRecor
     more > 0 ? home : "",
     "Akazi",
     home,
+    "",
+    "Stop these emails:",
+    leave,
   ].filter((line, index, all) => line !== "" || all[index - 1] !== "").join("\n");
 
   const html = `<!DOCTYPE html>
@@ -167,10 +174,11 @@ function alertMessage(person: Pick<SubscriberRecord, "name">, openings: JobRecor
     ${more > 0 ? `<p style="margin:0 0 16px;">${more} more matching roles are on Akazi.</p>` : ""}
     <p style="margin:0 0 16px;">${escapeHtml(stop)}</p>
     <p style="margin:0;">Akazi<br /><a href="${home}" style="color:#1e6b58;">${escapeHtml(home)}</a></p>
+    <p style="margin:24px 0 0;padding-top:16px;border-top:1px solid #e3e6e1;font-family:Arial,Helvetica,sans-serif;font-size:13px;line-height:20px;color:#5f6b66;">Don't want these emails? <a href="${leave}" style="color:#5f6b66;text-decoration:underline;">Unsubscribe</a></p>
   </body>
 </html>`;
 
-  return { text, html };
+  return { text, html, unsubscribe: leave };
 }
 
 async function recordAndSend(person: SubscriberRecord, openings: JobRecord[]): Promise<AlertResult> {
@@ -185,7 +193,7 @@ async function recordAndSend(person: SubscriberRecord, openings: JobRecord[]): P
   if (ready) {
     try {
       const message = alertMessage(person, listed, more);
-      await deliver(person.email, subjectLine(listed), message.text, message.html);
+      await deliver(person.email, subjectLine(listed), message.text, message.html, message.unsubscribe);
       sent = openings.length;
     } catch (error) {
       const detail = error instanceof Error ? error.message : String(error);
@@ -245,40 +253,43 @@ function unseenMatches(person: SubscriberRecord, candidates: JobRecord[]) {
   );
 }
 
-export async function matchSubscriber(subscriberId: number): Promise<AlertResult> {
-  const person = db.select().from(subscribers).where(eq(subscribers.id, subscriberId)).get();
-  if (!person) return { matched: 0, sent: 0, queued: 0 };
-  const active = db
+function openRoles() {
+  return db
     .select()
     .from(jobs)
     .where(eq(jobs.isActive, true))
     .all()
     .filter((job) => deadlineOpen(job.deadlineAt));
-  return recordAndSend(person, unseenMatches(person, active));
 }
 
-export async function notifyNewJobs(jobIds: number[]) {
+export async function matchSubscriber(subscriberId: number): Promise<AlertResult> {
+  const person = db.select().from(subscribers).where(eq(subscribers.id, subscriberId)).get();
+  if (!person || person.unsubscribedAt) return { matched: 0, sent: 0, queued: 0 };
+  return recordAndSend(person, unseenMatches(person, openRoles()));
+}
+
+/**
+ * Emails each subscribed person every open role that matches them and that they were not sent before. Run after each
+ * crawl, so a role goes out once, soon after it is found, whichever crawl found it.
+ */
+export async function notifyMatches() {
   await flushQueuedAlerts();
-  if (jobIds.length === 0) return "";
-  const openings = db
-    .select()
-    .from(jobs)
-    .where(and(eq(jobs.isActive, true), inArray(jobs.id, jobIds)))
-    .all()
-    .filter((job) => deadlineOpen(job.deadlineAt));
-  const people = db.select().from(subscribers).all();
+  const openings = openRoles();
+  const people = db.select().from(subscribers).where(isNull(subscribers.unsubscribedAt)).all();
   if (people.length === 0 || openings.length === 0) return "";
 
   let sent = 0;
   let queued = 0;
+  let emails = 0;
   for (const person of people) {
     const result = await recordAndSend(person, unseenMatches(person, openings));
     sent += result.sent;
     queued += result.queued;
+    if (result.sent > 0) emails += 1;
   }
   if (sent === 0 && queued === 0) return "";
-  if (!mailConfigured()) return `Alerts: ${queued} match email${queued === 1 ? "" : "s"} queued until SMTP is configured`;
-  return `Alerts: ${sent} match email${sent === 1 ? "" : "s"} sent`;
+  if (!mailConfigured()) return `Alerts: ${queued} match${queued === 1 ? "" : "es"} queued until SMTP is configured`;
+  return `Alerts: ${sent} matching role${sent === 1 ? "" : "s"} sent in ${emails} email${emails === 1 ? "" : "s"}`;
 }
 
 export async function flushQueuedAlerts() {
@@ -293,7 +304,7 @@ export async function flushQueuedAlerts() {
   }
   for (const [subscriberId, jobIds] of byPerson) {
     const person = db.select().from(subscribers).where(eq(subscribers.id, subscriberId)).get();
-    if (!person) continue;
+    if (!person || person.unsubscribedAt) continue;
     const openings = db
       .select()
       .from(jobs)
@@ -305,7 +316,7 @@ export async function flushQueuedAlerts() {
     const more = openings.length - listed.length;
     try {
       const message = alertMessage(person, listed, more);
-      await deliver(person.email, subjectLine(listed), message.text, message.html);
+      await deliver(person.email, subjectLine(listed), message.text, message.html, message.unsubscribe);
       db.update(notifications)
         .set({ status: "sent", detail: null })
         .where(and(eq(notifications.subscriberId, subscriberId), eq(notifications.status, "queued")))
