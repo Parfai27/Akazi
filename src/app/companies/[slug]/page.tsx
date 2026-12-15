@@ -5,6 +5,8 @@ import { CompanyMark } from "@/components/company-mark";
 import { BellIcon, BuildingIcon } from "@/components/icons";
 import { PageHero } from "@/components/page-hero";
 import { JobCard } from "@/components/job-card";
+import { employerProfile, isMainProfilePage } from "@/lib/employers";
+import { reviewedLabel } from "@/lib/guides";
 import { getCompanyPage, listCompanies } from "@/lib/jobs";
 import { functionLabel, SHELVES } from "@/lib/organize";
 
@@ -20,14 +22,18 @@ export async function generateMetadata({ params }: { params: Promise<Params> }):
   const { slug } = await params;
   const company = await getCompanyPage(slug);
   if (!company) return { title: "Company not found", robots: { index: false, follow: false } };
+  const profile = employerProfile(slug);
   const title = `${company.name} jobs`;
-  const description = `${company.count} open ${company.count === 1 ? "role" : "roles"} at ${company.name} on Akazi.`;
+  const description = profile
+    ? `${profile.about.split(". ")[0].replace(/\.$/, "")}. See ${company.count} open ${company.count === 1 ? "role" : "roles"} and how they hire.`
+    : `${company.count} open ${company.count === 1 ? "role" : "roles"} at ${company.name} on Akazi.`;
   return {
     title,
     description,
     alternates: { canonical: `/companies/${slug}` },
-    // These pages list other employers' openings, so the companies index is what search engines see.
-    robots: { index: false, follow: true },
+    // A page is offered to search engines only when Akazi has written a profile of the employer, and only under
+    // its main name: a bare list of another employer's openings, or the same profile twice, adds nothing of ours.
+    robots: { index: isMainProfilePage(slug), follow: true },
     openGraph: { title, description, url: `/companies/${slug}`, siteName: "Akazi", type: "website" },
   };
 }
@@ -36,6 +42,7 @@ export default async function CompanyPage({ params }: { params: Promise<Params> 
   const { slug } = await params;
   const company = await getCompanyPage(slug);
   if (!company) notFound();
+  const profile = employerProfile(slug);
 
   return (
     <main className="akazi-terrain pb-16">
@@ -71,6 +78,21 @@ export default async function CompanyPage({ params }: { params: Promise<Params> 
         </dl>
       </PageHero>
       <div className="mx-auto w-full max-w-6xl px-4 pt-10 sm:px-6">
+        {profile ? (
+          <section aria-labelledby="about-heading" className="mb-12 grid gap-4 md:grid-cols-2">
+            <div className="rounded-2xl border border-line bg-card p-5 sm:p-6">
+              <h2 id="about-heading" className="text-lg font-extrabold tracking-tight">
+                About {company.name}
+              </h2>
+              <p className="mt-2 text-base leading-7 text-muted">{profile.about}</p>
+            </div>
+            <div className="rounded-2xl border border-line bg-card p-5 sm:p-6">
+              <h2 className="text-lg font-extrabold tracking-tight">What they hire for</h2>
+              <p className="mt-2 text-base leading-7 text-muted">{profile.hiring}</p>
+              <p className="mt-3 text-xs text-muted">Written by the Akazi team · reviewed {reviewedLabel(profile.reviewed)}</p>
+            </div>
+          </section>
+        ) : null}
         <h2 className="akazi-wipe flex items-center gap-2 text-2xl font-extrabold tracking-tight">
           <BuildingIcon className="size-5 shrink-0 text-forest" />
           Open roles

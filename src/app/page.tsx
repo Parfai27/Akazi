@@ -14,7 +14,7 @@ import { RecentJobsList } from "@/components/saved-jobs";
 import { RotatingWord } from "@/components/rotating-word";
 import { TimeAgo } from "@/components/time-ago";
 import { adConfig } from "@/lib/ads";
-import { boardPath, getBoard, getLastUpdate, listCompanies, normalizeFilters, type BoardModel, type JobFilters } from "@/lib/jobs";
+import { boardPath, getBoard, getLastUpdate, hiringInRwanda, listCompanies, normalizeFilters, type BoardModel, type JobFilters } from "@/lib/jobs";
 import { POSTED_WINDOWS, SHELVES } from "@/lib/organize";
 import { SITE_DESCRIPTION } from "@/lib/site";
 
@@ -170,10 +170,13 @@ function BoardMarkup({ model, entrance = false }: { model: BoardModel; entrance?
           {SHELVES.map((shelf) => {
             const selected = filters.shelf === shelf.id;
             const count = model.shelfCounts[shelf.id];
+            // Remote roles are mostly with employers abroad, so they have their own page instead of a filter.
+            const href =
+              shelf.id === "remote" && !selected ? "/remote" : boardPath({ ...filters, shelf: selected ? "" : shelf.id, page: 1 });
             return (
               <Link
                 key={shelf.id}
-                href={boardPath({ ...filters, shelf: selected ? "" : shelf.id, page: 1 })}
+                href={href}
                 aria-current={selected ? "true" : undefined}
                 className={`rounded-2xl border px-5 py-5 ${
                   selected ? "border-forest bg-forest text-card" : "border-line bg-card text-ink hover:border-forest"
@@ -396,7 +399,7 @@ function PostedChip({
 /* A slow band of the employers hiring right now, each linking to its company page. The list is rendered twice
    so the loop is seamless; the copy is hidden from assistive tech and keyboard focus. */
 async function HiringMarquee() {
-  const companies = (await listCompanies()).slice(0, 16);
+  const companies = hiringInRwanda(await listCompanies()).slice(0, 16);
   if (companies.length < 4) return null;
   const row = (copy: boolean) => (
     <ul className="flex shrink-0 items-center" aria-hidden={copy || undefined}>
@@ -410,7 +413,7 @@ async function HiringMarquee() {
             <CompanyMark name={company.name} website={company.website} size="sm" />
             {company.name}
             <span className="rounded-full bg-ink px-2 py-0.5 text-[11px] leading-none text-[#f5b942] tabular-nums">
-              {company.count}
+              {company.local}
             </span>
           </Link>
           <BarsGlyph />
@@ -470,7 +473,7 @@ const HERO_PEOPLE = [
 
 /* Portraits of people at work, with the busiest employer pinned beside them. Photos: Unsplash (see public/people). */
 async function HeroPeople() {
-  const companies = await listCompanies();
+  const companies = hiringInRwanda(await listCompanies());
   const top = companies[0];
   const [first, second, third] = HERO_PEOPLE;
   return (
@@ -509,7 +512,7 @@ async function HeroPeople() {
             <span className="mt-0.5 block text-sm font-extrabold">{top.name}</span>
             <span className="mt-1 inline-flex items-center gap-1.5 text-xs font-bold text-forest tabular-nums">
               <BarsGlyph />
-              {top.count} open roles
+              {top.local} open roles
             </span>
           </p>
         ) : null}
@@ -552,7 +555,7 @@ function HeroSearch({ filters }: { filters: JobFilters }) {
             defaultValue={filters.shelf}
             className="min-h-12 w-full cursor-pointer appearance-none rounded-full bg-transparent pr-9 pl-4 text-sm font-semibold text-ink outline-none focus-visible:ring-3 focus-visible:ring-forest/30"
           >
-            <option value="">Anywhere</option>
+            <option value="">Anywhere in Rwanda</option>
             {SHELVES.map((shelf) => (
               <option key={shelf.id} value={shelf.id}>
                 {shelf.label}

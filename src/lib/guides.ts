@@ -1,0 +1,394 @@
+/**
+ * Akazi's own guides for job seekers in Rwanda. Each one is original writing, reviewed by the Akazi team before it
+ * goes live; `reviewed` is the date someone last checked it still holds. Keep advice practical and say where a
+ * reader should confirm details with the employer or the official body.
+ */
+
+export type GuideBlock =
+  | { kind: "p"; text: string }
+  | { kind: "h2"; text: string }
+  | { kind: "ul"; items: string[] }
+  | { kind: "ol"; items: string[] }
+  | { kind: "tip"; text: string };
+
+export type Guide = {
+  slug: string;
+  title: string;
+  /** One sentence for the guides list and for search results. */
+  summary: string;
+  /** ISO date the guide was last checked. */
+  reviewed: string;
+  minutes: number;
+  /** Pages on Akazi that help with what the guide covers. */
+  related: { label: string; href: string }[];
+  body: GuideBlock[];
+};
+
+export const GUIDES: Guide[] = [
+  {
+    slug: "public-service-jobs-mifotra",
+    title: "How to apply for public service jobs in Rwanda",
+    summary:
+      "Government vacancies go through the MIFOTRA e-recruitment portal. What to prepare, how the application works, and what happens after you apply.",
+    reviewed: "2026-12-15",
+    minutes: 6,
+    related: [
+      { label: "Open government roles on Akazi", href: "/companies/government-of-rwanda" },
+      { label: "Get alerts for roles that match your studies", href: "/alerts" },
+    ],
+    body: [
+      {
+        kind: "p",
+        text: "Most jobs in ministries, districts and other public institutions in Rwanda are advertised and applied for online, on the e-recruitment portal run by the Ministry of Public Service and Labour (MIFOTRA) at recruitment.mifotra.gov.rw. Akazi lists the open adverts from that portal, but you always apply on the portal itself.",
+      },
+      { kind: "h2", text: "Before you apply: set up your profile" },
+      {
+        kind: "p",
+        text: "Create an account on the portal with an email address and phone number you check every day, because invitations to tests and interviews reach you there. Then fill in your profile once, carefully, since every application you send uses it.",
+      },
+      {
+        kind: "ul",
+        items: [
+          "Your national ID details, exactly as they appear on the card.",
+          "Your qualifications, with the degree or diploma and the transcript scanned clearly. If your degree is from a university outside Rwanda, check whether the advert asks for an equivalence from the Higher Education Council, and start that early: it can take time.",
+          "Your work experience, with dates. Many adverts ask for a set number of years in a related field, and the portal compares your dates with that requirement.",
+          "Any certificates the advert names, such as professional registration or a language certificate.",
+        ],
+      },
+      {
+        kind: "tip",
+        text: "Scan documents as clear PDFs and name them plainly, such as “Degree - Bachelor of Accounting.pdf”. A blurred or cut-off scan is one of the easiest ways to be left off a shortlist.",
+      },
+      { kind: "h2", text: "Reading an advert" },
+      {
+        kind: "p",
+        text: "Each advert lists the institution, the job title and grade, the number of posts, the qualifications and experience required, and the deadline. Read the qualifications line closely: public service recruitment usually checks them strictly, so a degree in a field that is not listed may not be accepted even if you have done similar work.",
+      },
+      {
+        kind: "p",
+        text: "If one institution advertises several posts at once, apply only for those you meet the requirements for. Applying for everything does not raise your chances and can make your profile look unfocused.",
+      },
+      { kind: "h2", text: "Applying" },
+      {
+        kind: "ol",
+        items: [
+          "Sign in, open the advert and check that your profile shows the documents it asks for.",
+          "Submit before the deadline. The portal closes the advert at the stated time, and late applications are not accepted.",
+          "Keep a note of what you applied for and when, so you recognise the messages that follow.",
+        ],
+      },
+      { kind: "h2", text: "What happens next" },
+      {
+        kind: "p",
+        text: "Applications are checked against the requirements, and the institution publishes a list of candidates invited to the selection. Selection usually means a written test followed by an oral interview for those who do well in it. Results are published, and a reserve list may be kept for similar posts. The advert and the portal give the exact steps and dates for each recruitment, so watch both.",
+      },
+      {
+        kind: "p",
+        text: "If you are not shortlisted, the portal usually gives the reason. Read it: a missing document or a qualification that did not match is something you can fix before the next advert.",
+      },
+      { kind: "h2", text: "Avoiding scams" },
+      {
+        kind: "p",
+        text: "No one can sell you a place in a public service recruitment. Genuine adverts are on the portal and on the institution's own site, and applying is free. If someone asks for money to pass you through a test or interview, do not pay, and report it to the institution.",
+      },
+    ],
+  },
+  {
+    slug: "cv-and-cover-letter",
+    title: "Writing a CV and cover letter for employers in Rwanda",
+    summary:
+      "What employers here look for in a CV, how long it should be, and how to write a short cover letter that gets read.",
+    reviewed: "2026-12-15",
+    minutes: 7,
+    related: [
+      { label: "Internships and graduate programmes", href: "/internships" },
+      { label: "Share your CV to get matching alerts", href: "/alerts" },
+    ],
+    body: [
+      {
+        kind: "p",
+        text: "A recruiter often has many applications for one post and spends little time on each at first. Your CV's job is to show, quickly, that you meet the requirements in the advert. Everything below serves that.",
+      },
+      { kind: "h2", text: "Length and layout" },
+      {
+        kind: "ul",
+        items: [
+          "Two pages is enough for most people, and one page is fine early in your career. Senior roles may need a little more.",
+          "Use a plain layout with clear headings, one font, and no photo unless the advert asks for one.",
+          "Save it as a PDF named with your name, such as “Uwase Aline - CV.pdf”, so it opens the same everywhere.",
+        ],
+      },
+      { kind: "h2", text: "What to put in, in this order" },
+      {
+        kind: "ol",
+        items: [
+          "Your name, phone number, email address and town. A date of birth, marital status or ID number is not needed.",
+          "Two or three lines saying what you do and what you are looking for, written for this kind of role.",
+          "Work experience, newest first: the employer, your title, the dates, and two to four lines on what you did and what came of it. Numbers help: “served about 40 clients a day”, “cut stock losses by a third”.",
+          "Education: the qualification, the institution, and the year. Add your final grade if it is strong.",
+          "Skills the advert asks for, such as languages, software, or a driving licence, stated plainly.",
+          "Referees, or the line “available on request”. Ask your referees first, and give their current phone numbers.",
+        ],
+      },
+      {
+        kind: "tip",
+        text: "Read the advert's requirements and make sure each one is easy to find in your CV, using the same words where they are true. Many employers check applications against that list.",
+      },
+      { kind: "h2", text: "If you have little work experience" },
+      {
+        kind: "p",
+        text: "Put education first, then the things that show how you work: internships, a final-year project, volunteering, student clubs, or work in a family business. Write about them the way you would about a job, with what you did and what came of it.",
+      },
+      { kind: "h2", text: "The cover letter" },
+      {
+        kind: "p",
+        text: "Keep it to one page, and usually less. Write it for this job: a letter that could be sent to any employer is easy to spot.",
+      },
+      {
+        kind: "ol",
+        items: [
+          "Say which post you are applying for, using the title in the advert.",
+          "In one or two short paragraphs, pick the two or three requirements you meet best and show how, with an example each.",
+          "Say why this employer: something real about their work, not praise.",
+          "Close by saying you are available for an interview, and sign with your name and phone number.",
+        ],
+      },
+      { kind: "h2", text: "Before you send" },
+      {
+        kind: "ul",
+        items: [
+          "Check spelling and dates, and that the employer's name is right in the letter.",
+          "Send only the documents the advert asks for, in the format it asks for.",
+          "If the advert says to apply by email, write a short message in the body and attach the CV and letter, instead of sending attachments with no message.",
+        ],
+      },
+    ],
+  },
+  {
+    slug: "internships-and-graduate-programmes",
+    title: "Finding an internship or graduate programme in Rwanda",
+    summary:
+      "Where internships are advertised, when to apply, what to ask about pay and length, and how to turn one into a job.",
+    reviewed: "2026-12-15",
+    minutes: 5,
+    related: [
+      { label: "Open internships on Akazi", href: "/internships" },
+      { label: "Writing a CV with little experience", href: "/guides/cv-and-cover-letter" },
+    ],
+    body: [
+      {
+        kind: "p",
+        text: "An internship is often the first step from study to work, and many employers in Rwanda fill entry-level jobs with people they first met as interns. Graduate and trainee programmes are similar but usually longer, with a fixed group starting together.",
+      },
+      { kind: "h2", text: "Where they are advertised" },
+      {
+        kind: "ul",
+        items: [
+          "On employers' own career pages, like any other vacancy. Akazi gathers those on its internships page.",
+          "Through your university or college: career offices and department notice boards often hear of placements first, and some courses arrange them.",
+          "Through people you know. Ask lecturers, former interns, and people already working where you want to be. A short, polite message asking how they started is usually welcome.",
+        ],
+      },
+      { kind: "h2", text: "When to apply" },
+      {
+        kind: "p",
+        text: "Many programmes take one group a year and close weeks before they start, and they fill quickly. Apply as soon as you see one that fits, and set up an alert so new ones reach you the day they appear.",
+      },
+      { kind: "h2", text: "What to check before you accept" },
+      {
+        kind: "ul",
+        items: [
+          "How long it lasts and the hours.",
+          "Whether it is paid, and if not, whether transport or lunch is covered.",
+          "Who will supervise you and what you will work on.",
+          "Whether it can lead to a job, and whether past interns were hired.",
+          "Whether you get a letter or certificate at the end, which helps on your next application.",
+        ],
+      },
+      {
+        kind: "tip",
+        text: "A real internship never asks you to pay a fee to take part. If an offer asks for money for training, a uniform or registration, treat it as a scam.",
+      },
+      { kind: "h2", text: "Making the most of it" },
+      {
+        kind: "p",
+        text: "Keep a short weekly note of what you did and learned: it becomes the lines on your CV. Ask for feedback before the end, and ask your supervisor whether they would be a referee. If you would like to stay, say so, and ask what it would take.",
+      },
+    ],
+  },
+  {
+    slug: "spotting-fake-job-adverts",
+    title: "How to spot a fake job advert",
+    summary:
+      "The signs of a recruitment scam, how to check that an employer and a vacancy are real, and what to do if you are targeted.",
+    reviewed: "2026-12-15",
+    minutes: 5,
+    related: [
+      { label: "Report a suspicious listing", href: "/contact" },
+      { label: "Applying for public service jobs", href: "/guides/public-service-jobs-mifotra" },
+    ],
+    body: [
+      {
+        kind: "p",
+        text: "Fake vacancies spread fast on WhatsApp groups and social media, and they target people who most need work. Most of them want one of two things: your money, or your personal details. A few checks catch nearly all of them.",
+      },
+      { kind: "h2", text: "Warning signs" },
+      {
+        kind: "ul",
+        items: [
+          "You are asked to pay: an application fee, a training fee, a medical test arranged by the “employer”, or money for a uniform or a visa. Genuine employers do not charge you to apply or to start.",
+          "The offer comes without an interview, or after a short chat on WhatsApp.",
+          "The pay is far above what similar jobs offer, for little experience.",
+          "The contact is a personal phone number or a free email address, not the employer's own domain.",
+          "You are rushed: “only today”, “send now or lose the place”.",
+          "You are asked for your ID, bank details or mobile money PIN before any formal offer. No one needs your PIN, ever.",
+          "Jobs abroad promised with travel arranged, especially if you are asked to hand over your passport.",
+        ],
+      },
+      { kind: "h2", text: "How to check a vacancy" },
+      {
+        kind: "ol",
+        items: [
+          "Find the advert on the employer's own website or official account. Akazi links every listing to the employer's own page for this reason.",
+          "Look the employer up: a real business has a physical address, a website and a history you can check.",
+          "Call the employer's official number, from their website and not from the advert, and ask whether the vacancy exists.",
+          "For public service jobs, check that the advert is on the MIFOTRA e-recruitment portal.",
+        ],
+      },
+      {
+        kind: "tip",
+        text: "If something feels wrong, stop and ask someone you trust before you send money or documents. A real employer will still be there tomorrow.",
+      },
+      { kind: "h2", text: "If you have been targeted" },
+      {
+        kind: "p",
+        text: "Stop replying and do not send anything more. If you paid through mobile money, contact your provider straight away. Report the scam to Rwanda Investigation Bureau (RIB), and warn the group where you saw it. If you saw it on Akazi, tell us through the contact page and we will remove it.",
+      },
+    ],
+  },
+  {
+    slug: "interviews-and-written-tests",
+    title: "Preparing for interviews and written tests",
+    summary:
+      "How to prepare for the written tests and interviews common in Rwanda, what to bring, and how to follow up.",
+    reviewed: "2026-12-15",
+    minutes: 6,
+    related: [
+      { label: "Applying for public service jobs", href: "/guides/public-service-jobs-mifotra" },
+      { label: "Browse open roles", href: "/" },
+    ],
+    body: [
+      {
+        kind: "p",
+        text: "Many employers here, and the public service in particular, select candidates in two rounds: a written test, then an interview for those who do best. Some add a practical task. Preparing for each makes a real difference.",
+      },
+      { kind: "h2", text: "The written test" },
+      {
+        kind: "ul",
+        items: [
+          "Start from the job description: the test usually covers the duties and knowledge it lists.",
+          "Review the laws, policies or standards that govern the work, if it is a regulated field such as finance, procurement, health or education.",
+          "Practise writing clear answers by hand and against the clock, since many tests are timed and some are on paper.",
+          "Arrive early with your ID and the invitation. Late arrivals may not be let in.",
+        ],
+      },
+      { kind: "h2", text: "The interview" },
+      {
+        kind: "p",
+        text: "Expect questions about your experience, about how you would handle situations in the role, and about the employer. Prepare short stories from your work or studies that show what you did and what came of it: a problem you solved, a deadline you met, a mistake you fixed.",
+      },
+      {
+        kind: "ul",
+        items: [
+          "Learn what the employer does, its main work this year, and where the role fits.",
+          "Prepare two or three questions of your own, about the team, the first months, or how success is judged.",
+          "Answer in the language you are asked in. If you are more comfortable in another of the country's languages, it is fine to ask whether you may use it.",
+          "Dress neatly and simply, as you would on a good day at work.",
+          "For a video interview, test the link, camera and sound the day before, and find a quiet place with a steady connection.",
+        ],
+      },
+      {
+        kind: "tip",
+        text: "Bring the original documents you listed in your application, such as degrees and certificates. Some employers check them at the interview.",
+      },
+      { kind: "h2", text: "After the interview" },
+      {
+        kind: "p",
+        text: "A short thank-you email the same day is a good habit with private employers. Then wait for the result the employer said it would publish or send. If you are not chosen, it is fine to ask politely for feedback: the answer helps with the next one.",
+      },
+    ],
+  },
+  {
+    slug: "remote-work-from-rwanda",
+    title: "Working remotely for a company abroad",
+    summary:
+      "What to check before you take a remote job with a foreign employer: who can apply, hours, contracts, getting paid and tax.",
+    reviewed: "2026-12-15",
+    minutes: 6,
+    related: [
+      { label: "Remote roles open to people in Rwanda", href: "/remote" },
+      { label: "Preparing for interviews", href: "/guides/interviews-and-written-tests" },
+    ],
+    body: [
+      {
+        kind: "p",
+        text: "More companies abroad now hire people who live in Rwanda to work for them remotely, in software, design, customer support, writing, data and other work done on a computer. It can be a good way to build experience and earn in foreign currency, but it works differently from a local job.",
+      },
+      { kind: "h2", text: "Can you apply from Rwanda?" },
+      {
+        kind: "p",
+        text: "Read the location line, not just the word “remote”. Some roles are open worldwide; others only to people in certain regions, time zones, or countries where the company can employ people. If the advert says “Remote, EMEA” or “Remote, Africa”, Rwanda is usually included; if it names one country, it usually is not.",
+      },
+      { kind: "h2", text: "Hours and time zones" },
+      {
+        kind: "p",
+        text: "Rwanda is on Central Africa Time, two hours ahead of UTC all year, with no daylight saving. A team in Europe overlaps with most of your working day. A team in the Americas may need you for calls in the late afternoon or evening. Ask about expected hours in the interview.",
+      },
+      { kind: "h2", text: "Contractor or employee" },
+      {
+        kind: "p",
+        text: "A company without an office in Rwanda usually hires you in one of two ways: as an independent contractor, invoicing them for your work, or as an employee through an employer-of-record service that employs you locally on their behalf. The difference matters:",
+      },
+      {
+        kind: "ul",
+        items: [
+          "As a contractor you are usually responsible for your own tax, social security and equipment, and paid leave depends on your contract.",
+          "Through an employer of record, tax and social security are usually handled for you, and local employment rules apply.",
+        ],
+      },
+      { kind: "h2", text: "Getting paid" },
+      {
+        kind: "p",
+        text: "Ask which currency you will be paid in and how: a bank transfer, or a payment service. Before you sign, check that the method works for Rwanda, how long a payment takes to arrive, and what your bank or the service charges to receive and convert it. Those fees add up over a year.",
+      },
+      { kind: "h2", text: "Tax" },
+      {
+        kind: "p",
+        text: "Living in Rwanda, you may need to declare income from abroad. Rules depend on how you are hired, so ask the Rwanda Revenue Authority or an accountant before your first payment rather than after.",
+      },
+      { kind: "h2", text: "Your setup" },
+      {
+        kind: "ul",
+        items: [
+          "A steady internet connection, with mobile data as a backup.",
+          "A way to keep working through a power cut, such as a charged laptop and a power bank for your router.",
+          "A quiet place for calls, and a headset.",
+        ],
+      },
+      {
+        kind: "tip",
+        text: "Be careful with remote offers that ask you to pay for training or equipment, or to receive and forward money or parcels. Those are common scams.",
+      },
+    ],
+  },
+];
+
+export function getGuide(slug: string) {
+  return GUIDES.find((guide) => guide.slug === slug) ?? null;
+}
+
+export function reviewedLabel(iso: string) {
+  return new Intl.DateTimeFormat("en-GB", { day: "numeric", month: "long", year: "numeric", timeZone: "Africa/Kigali" }).format(
+    new Date(`${iso}T12:00:00Z`),
+  );
+}

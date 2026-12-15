@@ -9,6 +9,33 @@ export const metadata = pageMeta({
   path: "/about",
 });
 
+const adds = [
+  {
+    title: "Alerts that match you",
+    text: "Tell Akazi what you studied, or share your CV, and it emails you when a new opening fits. Every email has a link to unsubscribe.",
+  },
+  {
+    title: "One listing per opening",
+    text: "When the same role is posted in several places, Akazi shows it once, and it removes roles when their deadline passes or the employer takes them down.",
+  },
+  {
+    title: "Deadlines up front",
+    text: "Each listing shows when it closes, and the board puts the roles closing soonest where you will see them.",
+  },
+  {
+    title: "Guides written for Rwanda",
+    text: "Practical guides on public service applications, CVs, internships, interviews, remote work, and spotting fake adverts.",
+  },
+  {
+    title: "Notes on employers",
+    text: "Short profiles of employers that hire here: what they do, what they hire for, and how to apply.",
+  },
+  {
+    title: "Work in Rwanda first",
+    text: "The main board is for roles in Kigali and across the country. Remote roles with employers abroad have their own page, with what to check before you apply.",
+  },
+];
+
 const steps = [
   {
     title: "Public pages are read",
@@ -16,7 +43,7 @@ const steps = [
   },
   {
     title: "You compare them in one place",
-    text: "Narrow the list to Kigali, the rest of the country, or remote work. Each opening keeps a link back to the original posting.",
+    text: "Narrow the list to Kigali or the rest of the country, or open the remote page for work you can do from here. Each opening keeps a link back to the original posting.",
   },
   {
     title: "You apply with the employer",
@@ -101,8 +128,9 @@ export default async function AboutPage() {
             </FeatureCard>
             <FeatureCard icon={<SourceIcon />} title="Where listings come from">
               <p>
-                Sources include company boards, NGOs, and public institutions. The long advert on a job page is the
-                employer&apos;s text. The short summary and the apply notes are written for Akazi.
+                Sources include company boards, NGOs, and public institutions. The short summary and the apply notes
+                on a job page are written for Akazi; for the full advert, Akazi links to the employer&apos;s own
+                posting instead of copying it.
               </p>
               <p>Always confirm the details on the employer&apos;s site before you apply.</p>
             </FeatureCard>
@@ -113,6 +141,36 @@ export default async function AboutPage() {
               </p>
             </FeatureCard>
           </div>
+        </section>
+
+        <section className="mt-14" aria-labelledby="adds-title">
+          <h2 id="adds-title" className="akazi-wipe text-3xl font-extrabold tracking-tight text-ink">
+            What Akazi adds
+          </h2>
+          <p className="mt-4 max-w-2xl text-base leading-7 text-muted">
+            Finding work in Rwanda can mean checking dozens of career sites, WhatsApp groups and notice boards, and
+            still missing deadlines. Gathering the openings is the start. These are the parts Akazi
+            builds on top:
+          </p>
+          <ul className="mt-6 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+            {adds.map((item) => (
+              <li key={item.title} className="akazi-reveal rounded-2xl border border-line bg-card p-5">
+                <h3 className="text-lg font-extrabold tracking-tight text-ink">{item.title}</h3>
+                <p className="mt-2 text-sm leading-6 text-muted">{item.text}</p>
+              </li>
+            ))}
+          </ul>
+          <p className="mt-4 text-sm text-muted">
+            Start with the{" "}
+            <Link href="/guides" className="font-semibold text-forest underline underline-offset-2">
+              guides
+            </Link>{" "}
+            or{" "}
+            <Link href="/alerts" className="font-semibold text-forest underline underline-offset-2">
+              set up an alert
+            </Link>
+            .
+          </p>
         </section>
 
         <section className="mt-14" aria-labelledby="steps-title">

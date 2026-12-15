@@ -231,7 +231,8 @@ async function readBoard(filters: JobFilters): Promise<BoardModel> {
     shelfCounts[shelfOf(job)] += 1;
   }
 
-  const inShelf = searched.filter((job) => !shelf || shelfOf(job) === shelf);
+  // With no place chosen the board shows work in Rwanda. Remote roles from abroad have their own page, /remote.
+  const inShelf = searched.filter((job) => (shelf ? shelfOf(job) === shelf : shelfOf(job) !== "remote"));
   const functionCounts = Object.fromEntries(JOB_FUNCTIONS.map((item) => [item.id, 0])) as Record<JobFunction, number>;
   const postedCounts: Record<number, number> = Object.fromEntries(POSTED_WINDOWS.map((days) => [days, 0]));
   for (const job of inShelf) {
@@ -269,7 +270,7 @@ async function readBoard(filters: JobFilters): Promise<BoardModel> {
     postedCounts,
     shelfCounts,
     functionCounts,
-    internshipCount: active.filter((job) => isInternship(job.title)).length,
+    internshipCount: active.filter((job) => isInternship(job.title) && shelfOf(job) !== "remote").length,
   };
 }
 
@@ -416,6 +417,8 @@ export type CompanySummary = {
   slug: string;
   name: string;
   count: number;
+  /** Open roles in Rwanda, on-site or hybrid: the rest are remote. */
+  local: number;
   website: string;
   places: string[];
 };
@@ -439,7 +442,14 @@ function summarize(name: string, list: JobRecord[]): CompanySummary {
   const places = [
     ...new Set(list.map((job) => (job.workMode === "remote" ? "Remote" : job.location.split(",")[0].trim())).filter(Boolean)),
   ];
-  return { slug: companySlug(name), name, count: list.length, website: list[0]?.applyUrl ?? "", places: places.slice(0, 3) };
+  return {
+    slug: companySlug(name),
+    name,
+    count: list.length,
+    local: list.filter((job) => shelfOf(job) !== "remote").length,
+    website: list[0]?.applyUrl ?? "",
+    places: places.slice(0, 3),
+  };
 }
 
 export async function listCompanies(): Promise<CompanySummary[]> {
@@ -479,13 +489,47 @@ export type InternshipsPageData = {
   shelves: Record<Shelf, number>;
 };
 
-/** Every open internship, apprenticeship, trainee and graduate scheme, newest first. */
+/** Employers with open roles in Rwanda, busiest there first. */
+export function hiringInRwanda(companies: CompanySummary[]) {
+  return companies.filter((company) => company.local > 0).sort((a, b) => b.local - a.local || a.name.localeCompare(b.name));
+}
+
+/** Every open internship, apprenticeship, trainee and graduate scheme in Rwanda, newest first. */
 export async function getInternships(): Promise<InternshipsPageData> {
   "use cache";
   cacheLife("hours");
   cacheTag("jobs");
-  const list = listedOpenJobs().filter((job) => isInternship(job.title)).sort(compareOpenings);
+  const list = listedOpenJobs()
+    .filter((job) => isInternship(job.title) && shelfOf(job) !== "remote")
+    .sort(compareOpenings);
   const shelves: Record<Shelf, number> = { kigali: 0, country: 0, remote: 0 };
   for (const job of list) shelves[shelfOf(job)] += 1;
   return { cards: list.map(toCard), total: list.length, companies: new Set(list.map((job) => job.company)).size, shelves };
+}
+
+export type RemotePageData = {
+  cards: BoardCard[];
+  total: number;
+  employers: { slug: string; name: string; website: string; count: number }[];
+  functions: { id: JobFunction; count: number }[];
+};
+
+/** Remote roles open to people in Rwanda, newest first, with who offers them. */
+export async function getRemoteRoles(): Promise<RemotePageData> {
+  "use cache";
+  cacheLife("hours");
+  cacheTag("jobs");
+  const list = listedOpenJobs()
+    .filter((job) => shelfOf(job) === "remote")
+    .sort(compareOpenings);
+  const employers = [...companiesFrom(list).entries()]
+    .map(([name, roles]) => ({ slug: companySlug(name), name, website: roles[0]?.applyUrl ?? "", count: roles.length }))
+    .sort((a, b) => b.count - a.count || a.name.localeCompare(b.name));
+  const functions = JOB_FUNCTIONS.map((item) => ({
+    id: item.id,
+    count: list.filter((job) => jobFunction(job.title) === item.id).length,
+  }))
+    .filter((item) => item.count > 0 && item.id !== "other")
+    .sort((a, b) => b.count - a.count);
+  return { cards: list.map(toCard), total: list.length, employers, functions };
 }
