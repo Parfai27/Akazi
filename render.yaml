@@ -7,7 +7,9 @@ services:
     branch: main
     autoDeployTrigger: commit
     buildCommand: npm install --include=dev && npm run crawl && rm -rf .next && npm run build
-    startCommand: npm start
+    # The free instance is stopped above 512 MB. Without a cap Node lets its heap grow past that before it cleans
+    # up, and the six-hourly crawl pushed it over. Only the running server is capped, not the build.
+    startCommand: NODE_OPTIONS=--max-old-space-size=320 npm start
     envVars:
       - key: NODE_VERSION
         value: "22"
