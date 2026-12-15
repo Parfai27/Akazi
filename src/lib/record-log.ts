@@ -30,6 +30,8 @@ type KeptBundle = {
   subscribers: KeptSubscriber[];
   mail: KeptMail[];
   reviewed: string[];
+  /** False when the roles already emailed could not all be read, so nobody should be emailed from this copy. */
+  sentComplete: boolean;
 };
 
 export function hookReady() {
@@ -200,7 +202,9 @@ function sameSignup(row: KeptSubscriber, saved: BucketRow) {
 export async function rememberSubscriber(row: KeptSubscriber) {
   if (!row.email || !row.createdAt) return false;
   if (!hookReady()) return process.env.RENDER !== "true";
-  const payload = subscriberPayload(row);
+  // A signup from the form has no sent list; keep the one already stored rather than saving an empty one over it.
+  const sent = row.sent ?? (await keptSentFor(row.email)) ?? undefined;
+  const payload = subscriberPayload({ ...row, sent });
   let saved = await saveRecord("subscriber", row.email, payload);
   for (let attempt = 0; !saved && attempt < 4; attempt += 1) {
     if (!(await dropMailLog())) break;
@@ -328,17 +332,18 @@ function invalidateStudyRecords() {
 }
 
 async function loadBundle(): Promise<KeptBundle> {
-  const empty = { subscribers: [], mail: [], reviewed: [] };
+  const empty = { subscribers: [], mail: [], reviewed: [], sentComplete: true };
   if (!hookReady()) return empty;
   return bundleCache.get();
 }
 
 async function fetchBundle(): Promise<KeptBundle> {
   // The three lists are independent, so they are asked for at the same time.
-  const [subscribers, mailListed, seenListed] = await Promise.all([
+  const [subscribers, mailListed, seenListed, sentFile] = await Promise.all([
     readBucket("subscriber"),
     readBucket("mail"),
     readBucket("seen"),
+    readSentFile(),
   ]);
   if (!subscribers.ok && !mailListed.ok) throw new Error("record list failed");
   const mailRows = mailListed.ok ? mailListed.rows : [];
@@ -374,7 +379,67 @@ async function fetchBundle(): Promise<KeptBundle> {
       reviewed = [];
     }
   }
-  return { subscribers: people, mail, reviewed };
+  // The sent file holds the full lists; older lists inside each signup record are merged in until every person has
+  // been written to the file at least once.
+  for (const person of people) {
+    const filed = sentFile?.get(person.email.toLowerCase()) ?? [];
+    if (filed.length > 0) person.sent = [...new Set([...(person.sent ?? []), ...filed])];
+  }
+  return { subscribers: people, mail, reviewed, sentComplete: subscribers.ok && sentFile !== null };
+}
+
+// ---- Roles already emailed ---------------------------------------------------------------------------------------
+//
+// One file in the store's Drive folder maps each email address to every role it was sent. These lists used to live
+// inside each signup record, where they were cut to 2,000 roles, and to 400 once the record passed 60 KB; the cut
+// roles were emailed again on the next build.
+
+const SENT_FILE = "alert-sent";
+const SENT_SAVE_ATTEMPTS = 3;
+
+function cleanSentKeys(value: unknown) {
+  if (!Array.isArray(value)) return [];
+  return value.filter((item): item is string => typeof item === "string" && item.indexOf("\t") > 0);
+}
+
+/** Every person's sent roles by lower-case email. Empty when no file exists yet; null when it cannot be read. */
+async function readSentFile(): Promise<Map<string, string[]> | null> {
+  const file = await readStoredFile(SENT_FILE);
+  if (file.state === "failed") return null;
+  const map = new Map<string, string[]>();
+  if (file.state === "missing") return map;
+  try {
+    const sent = (JSON.parse(file.bytes.toString("utf8")) as { sent?: Record<string, unknown> }).sent ?? {};
+    for (const [email, keys] of Object.entries(sent)) map.set(email.toLowerCase(), cleanSentKeys(keys));
+    return map;
+  } catch {
+    // Saving over a damaged file would lose every list, so treat it as out of reach.
+    return null;
+  }
+}
+
+/**
+ * Adds roles to the list of what this person was sent. The file is read again right before each write and merged, so
+ * another server's additions are kept. False when the list could not be saved after a few tries.
+ */
+export async function rememberSent(email: string, keys: string[]) {
+  if (!hookReady() || !email) return false;
+  const additions = cleanSentKeys(keys);
+  if (additions.length === 0) return true;
+  const person = email.toLowerCase();
+  for (let attempt = 0; attempt < SENT_SAVE_ATTEMPTS; attempt += 1) {
+    if (attempt > 0) await new Promise((resolve) => setTimeout(resolve, 2_000 * attempt));
+    const current = await readSentFile();
+    if (!current) continue;
+    current.set(person, [...new Set([...(current.get(person) ?? []), ...additions])]);
+    const bytes = Buffer.from(JSON.stringify({ sent: Object.fromEntries(current) }), "utf8");
+    if (await storeFile(SENT_FILE, "alert-sent.json", "application/json", bytes)) {
+      invalidateStudyRecords();
+      return true;
+    }
+  }
+  console.error(`Could not save the roles already emailed to one subscriber after ${SENT_SAVE_ATTEMPTS} tries`);
+  return false;
 }
 
 function applyBundle(bundle: KeptBundle) {
@@ -465,6 +530,15 @@ function withMailSignups(bundle: KeptBundle): KeptBundle {
 /** Put saved signups, mail history, and reviewed openings back into the local database. */
 let appliedBundle: KeptBundle | null = null;
 let appliedJobs = "";
+let lastRestoreComplete = false;
+
+/**
+ * Whether the last restore brought back the full record of roles already emailed. When it did not, emailing new
+ * matches would repeat roles people were already sent.
+ */
+export function sentHistoryRestored() {
+  return !hookReady() || lastRestoreComplete;
+}
 
 /** Changes whenever roles are added to or removed from the local database. */
 function jobsSignature() {
@@ -477,8 +551,10 @@ function jobsSignature() {
 
 export async function restoreStudyRecords(): Promise<Set<string>> {
   if (!hookReady()) return new Set();
+  lastRestoreComplete = false;
   try {
     const bundle = await loadBundle();
+    lastRestoreComplete = bundle.sentComplete;
     // Skip only when the same kept copy was already applied to the same set of roles. After a deploy the
     // roles arrive after the first restore, and sent alerts can only be matched to them on a later one;
     // skipping that made every matching role look unsent, so alerts went out again.
