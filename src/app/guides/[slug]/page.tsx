@@ -76,6 +76,21 @@ export default async function GuidePage({ params }: { params: Promise<Params> })
             </li>
           ))}
         </ul>
+        {guide.sources?.length ? (
+          <>
+            <h2 className="mt-5 text-base font-extrabold text-ink">Sources</h2>
+            <ul className="mt-2 space-y-1.5 text-sm">
+              {guide.sources.map((source) => (
+                <li key={source.href + source.label}>
+                  <a href={source.href} target="_blank" rel="noopener noreferrer" className="text-forest underline underline-offset-2">
+                    {source.label}
+                    <span className="sr-only"> (opens in a new tab)</span>
+                  </a>
+                </li>
+              ))}
+            </ul>
+          </>
+        ) : null}
         <h2 className="mt-5 text-base font-extrabold text-ink">More guides</h2>
         <ul className="mt-2 space-y-1.5">
           {others.map((item) => (

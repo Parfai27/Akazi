@@ -1,6 +1,9 @@
+import Image from "next/image";
 import Link from "next/link";
 import { ApplyIcon, CompanyHero, FeatureCard, MarkIcon, PeopleIcon, SourceIcon } from "@/components/company-page";
+import { ExternalIcon } from "@/components/icons";
 import { getPublicStats } from "@/lib/jobs";
+import { PARTNERS } from "@/lib/partners";
 import { CANONICAL_HOST, CANONICAL_ORIGIN, CONTACT_EMAIL, pageMeta } from "@/lib/site";
 
 export const metadata = pageMeta({
@@ -34,6 +37,15 @@ const adds = [
     title: "Work in Rwanda first",
     text: "The main board is for roles in Kigali and across the country. Remote roles with employers abroad have their own page, with what to check before you apply.",
   },
+];
+
+const SOVIRA_SERVICES = [
+  "Websites and web apps",
+  "Custom software",
+  "AI assistants and automation",
+  "Dashboards and data",
+  "Online booking and sales platforms",
+  "IT support for your team",
 ];
 
 const steps = [
@@ -188,6 +200,63 @@ export default async function AboutPage() {
               </li>
             ))}
           </ol>
+        </section>
+
+        <section
+          aria-labelledby="builder-title"
+          className="mt-14 overflow-hidden rounded-[1.75rem] bg-linear-to-br from-[#081a15] via-[#0d2b24] to-[#14463a] px-6 py-10 text-white sm:px-10"
+        >
+          <div className="grid gap-10 lg:grid-cols-[minmax(0,1fr)_minmax(0,22rem)] lg:items-center">
+            <div>
+              <p className="flex items-center gap-3 text-sm font-semibold text-[#d6e8e0]">
+                <Image src={PARTNERS["sovira-tech"].logo} alt="" width={36} height={36} unoptimized className="size-9 rounded-xl" />
+                Built by Sovira Tech
+              </p>
+              <h2 id="builder-title" className="mt-4 max-w-xl text-3xl leading-tight font-extrabold tracking-tight sm:text-4xl">
+                The team behind Akazi can build <span className="text-[#f5b942]">yours</span>.
+              </h2>
+              <p className="mt-4 max-w-xl text-base leading-7 text-[#d6e8e0]">
+                Akazi was designed and built by Sovira Tech, a software company in Kigali. It is one of six products the
+                team has launched, alongside Ishurio, a school management system for Rwandan schools, and Selz, an online
+                grocery shop for Kigali. Sovira Tech works with businesses in Rwanda and abroad, from a first website to
+                AI tools and IT support.
+              </p>
+              <div className="mt-6 flex flex-wrap gap-3">
+                <a
+                  href={PARTNERS["sovira-tech"].href}
+                  target="_blank"
+                  rel="sponsored noopener noreferrer"
+                  className="inline-flex min-h-12 items-center gap-2 rounded-full bg-[#f5b942] px-6 text-sm font-extrabold text-ink hover:bg-[#f0aa22]"
+                >
+                  Get a free quote
+                  <ExternalIcon />
+                  <span className="sr-only">(opens in a new tab)</span>
+                </a>
+                <a
+                  href="https://sovira-tech.vercel.app/"
+                  target="_blank"
+                  rel="sponsored noopener noreferrer"
+                  className="inline-flex min-h-12 items-center gap-2 rounded-full border border-white/25 px-6 text-sm font-semibold text-white hover:bg-white/10"
+                >
+                  See their work
+                  <ExternalIcon />
+                  <span className="sr-only">(opens in a new tab)</span>
+                </a>
+              </div>
+              <p className="mt-3 text-sm text-[#d6e8e0]">A written quote with scope, timeline and cost within one working day, with no commitment.</p>
+            </div>
+            <ul className="grid gap-2 sm:grid-cols-2 lg:grid-cols-1">
+              {SOVIRA_SERVICES.map((service) => (
+                <li
+                  key={service}
+                  className="flex items-center gap-3 rounded-2xl border border-white/15 bg-white/10 px-4 py-3 text-sm font-semibold"
+                >
+                  <span aria-hidden="true" className="size-2 shrink-0 rounded-full bg-[#f5b942]" />
+                  {service}
+                </li>
+              ))}
+            </ul>
+          </div>
         </section>
 
         <section className="mt-14 rounded-2xl bg-forest px-6 py-8 text-card sm:flex sm:items-center sm:justify-between sm:gap-8 sm:px-8">

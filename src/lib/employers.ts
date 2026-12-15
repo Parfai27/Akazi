@@ -101,9 +101,10 @@ const PROFILES: EmployerProfile[] = [
   },
   {
     names: ["Laterite"],
-    about: "Laterite is a research firm that collects and analyses data for development projects in Africa, founded in Kigali.",
+    about:
+      "Laterite is a data, research and analytics firm working on development and social-impact projects. It was founded in Kigali in 2010, where it is still headquartered, and now has offices across East and West Africa.",
     hiring: "It hires researchers, data analysts and field staff for survey projects.",
-    reviewed: "2026-12-15",
+    reviewed: "2026-12-16",
   },
   {
     names: ["RSSB"],

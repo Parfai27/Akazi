@@ -21,6 +21,8 @@ export type Guide = {
   minutes: number;
   /** Pages on Akazi that help with what the guide covers. */
   related: { label: string; href: string }[];
+  /** Official pages the guide's facts were checked against. */
+  sources?: { label: string; href: string }[];
   body: GuideBlock[];
 };
 
@@ -29,12 +31,20 @@ export const GUIDES: Guide[] = [
     slug: "public-service-jobs-mifotra",
     title: "How to apply for public service jobs in Rwanda",
     summary:
-      "Government vacancies go through the MIFOTRA e-recruitment portal. What to prepare, how the application works, and what happens after you apply.",
-    reviewed: "2026-12-15",
-    minutes: 6,
+      "Government vacancies go through the MIFOTRA e-recruitment portal. What to prepare, how the application and the online exam work, and what happens after you apply.",
+    reviewed: "2026-12-16",
+    minutes: 7,
     related: [
-      { label: "Open government roles on Akazi", href: "/companies/government-of-rwanda" },
+      { label: "Preparing for interviews and written tests", href: "/guides/interviews-and-written-tests" },
       { label: "Get alerts for roles that match your studies", href: "/alerts" },
+    ],
+    sources: [
+      { label: "MIFOTRA e-recruitment portal: application guidelines", href: "https://recruitment.mifotra.gov.rw" },
+      {
+        label: "MIFOTRA: frequently asked questions on online examination in public service",
+        href: "https://www.mifotra.gov.rw/news-detail/frequently-asked-questions-on-online-examination-in-public-service",
+      },
+      { label: "Higher Education Council: equivalence of foreign qualifications", href: "https://www.hec.gov.rw" },
     ],
     body: [
       {
@@ -44,15 +54,16 @@ export const GUIDES: Guide[] = [
       { kind: "h2", text: "Before you apply: set up your profile" },
       {
         kind: "p",
-        text: "Create an account on the portal with an email address and phone number you check every day, because invitations to tests and interviews reach you there. Then fill in your profile once, carefully, since every application you send uses it.",
+        text: "Create an account on the portal with an email address and phone number you check every day: once shortlisting is done, the portal emails you your application status. Then fill in your profile once, carefully, since every application you send uses it. The portal requires higher education, languages and references before it will let you apply.",
       },
       {
         kind: "ul",
         items: [
           "Your national ID details, exactly as they appear on the card.",
-          "Your qualifications, with the degree or diploma and the transcript scanned clearly. If your degree is from a university outside Rwanda, check whether the advert asks for an equivalence from the Higher Education Council, and start that early: it can take time.",
+          "Your qualifications, with the degree or diploma and the transcript scanned clearly. If your degree is from a university outside Rwanda, you may need an equivalence certificate from the Higher Education Council (HEC). You apply for it online through IremboGov, and it can take weeks because HEC checks with your university, so start early.",
           "Your work experience, with dates. Many adverts ask for a set number of years in a related field, and the portal compares your dates with that requirement.",
           "Any certificates the advert names, such as professional registration or a language certificate.",
+          "Your references, with phone numbers and email addresses that work.",
         ],
       },
       {
@@ -72,7 +83,7 @@ export const GUIDES: Guide[] = [
       {
         kind: "ol",
         items: [
-          "Sign in, open the advert and check that your profile shows the documents it asks for.",
+          "Sign in, open the advert, and read the job description, job profile and skills required before you click Apply Now.",
           "Submit before the deadline. The portal closes the advert at the stated time, and late applications are not accepted.",
           "Keep a note of what you applied for and when, so you recognise the messages that follow.",
         ],
@@ -80,7 +91,28 @@ export const GUIDES: Guide[] = [
       { kind: "h2", text: "What happens next" },
       {
         kind: "p",
-        text: "Applications are checked against the requirements, and the institution publishes a list of candidates invited to the selection. Selection usually means a written test followed by an oral interview for those who do well in it. Results are published, and a reserve list may be kept for similar posts. The advert and the portal give the exact steps and dates for each recruitment, so watch both.",
+        text: "After the deadline, applications are checked against the requirements and the portal emails each candidate their status. Shortlisted candidates sit a written exam, and those who do well in it are invited to an oral interview. The advert and the portal give the dates for each recruitment, so watch both, and your email.",
+      },
+      { kind: "h2", text: "The written exam" },
+      {
+        kind: "p",
+        text: "The written part is an online, multiple-choice exam taken on a computer in a room the hiring institution prepares. Bring your national ID or passport: you show it before you sit. According to MIFOTRA it lasts two and a half hours, in three parts:",
+      },
+      {
+        kind: "ul",
+        items: [
+          "30 short-answer questions in 30 minutes, on general knowledge of the public service, the institution's mandate and the job.",
+          "10 analytical questions in 30 minutes, testing the technical skills the job needs.",
+          "Two case studies or calculations with five questions each, in 90 minutes.",
+        ],
+      },
+      {
+        kind: "p",
+        text: "You choose English, French or Kinyarwanda before you start. A timer counts down on screen, every question has one best answer, and the system marks the exam when you submit, so you see your result straight away.",
+      },
+      {
+        kind: "tip",
+        text: "Read the hiring institution's mandate and recent work before the exam: the first part asks about it. For help with the portal, MIFOTRA's support line is 9997.",
       },
       {
         kind: "p",
@@ -169,12 +201,13 @@ export const GUIDES: Guide[] = [
     title: "Finding an internship or graduate programme in Rwanda",
     summary:
       "Where internships are advertised, when to apply, what to ask about pay and length, and how to turn one into a job.",
-    reviewed: "2026-12-15",
+    reviewed: "2026-12-16",
     minutes: 5,
     related: [
       { label: "Open internships on Akazi", href: "/internships" },
       { label: "Writing a CV with little experience", href: "/guides/cv-and-cover-letter" },
     ],
+    sources: [{ label: "MIFOTRA e-recruitment portal", href: "https://recruitment.mifotra.gov.rw" }],
     body: [
       {
         kind: "p",
@@ -185,6 +218,7 @@ export const GUIDES: Guide[] = [
         kind: "ul",
         items: [
           "On employers' own career pages, like any other vacancy. Akazi gathers those on its internships page.",
+          "In the public service: graduates apply for professional internships through the same MIFOTRA e-recruitment portal used for government jobs.",
           "Through your university or college: career offices and department notice boards often hear of placements first, and some courses arrange them.",
           "Through people you know. Ask lecturers, former interns, and people already working where you want to be. A short, polite message asking how they started is usually welcome.",
         ],
@@ -221,11 +255,15 @@ export const GUIDES: Guide[] = [
     title: "How to spot a fake job advert",
     summary:
       "The signs of a recruitment scam, how to check that an employer and a vacancy are real, and what to do if you are targeted.",
-    reviewed: "2026-12-15",
+    reviewed: "2026-12-16",
     minutes: 5,
     related: [
       { label: "Report a suspicious listing", href: "/contact" },
       { label: "Applying for public service jobs", href: "/guides/public-service-jobs-mifotra" },
+    ],
+    sources: [
+      { label: "Rwanda Investigation Bureau: contact and toll-free numbers", href: "https://www.rib.gov.rw" },
+      { label: "MIFOTRA e-recruitment portal", href: "https://recruitment.mifotra.gov.rw" },
     ],
     body: [
       {
@@ -262,7 +300,7 @@ export const GUIDES: Guide[] = [
       { kind: "h2", text: "If you have been targeted" },
       {
         kind: "p",
-        text: "Stop replying and do not send anything more. If you paid through mobile money, contact your provider straight away. Report the scam to Rwanda Investigation Bureau (RIB), and warn the group where you saw it. If you saw it on Akazi, tell us through the contact page and we will remove it.",
+        text: "Stop replying and do not send anything more, and keep the messages, numbers and receipts as evidence. If you paid through mobile money, contact your provider straight away. Report the scam to Rwanda Investigation Bureau (RIB) on its free line, 166, or at the nearest RIB station, and warn the group where you saw it. If you saw it on Akazi, tell us through the contact page and we will remove it.",
       },
     ],
   },
@@ -271,11 +309,17 @@ export const GUIDES: Guide[] = [
     title: "Preparing for interviews and written tests",
     summary:
       "How to prepare for the written tests and interviews common in Rwanda, what to bring, and how to follow up.",
-    reviewed: "2026-12-15",
+    reviewed: "2026-12-16",
     minutes: 6,
     related: [
       { label: "Applying for public service jobs", href: "/guides/public-service-jobs-mifotra" },
       { label: "Browse open roles", href: "/" },
+    ],
+    sources: [
+      {
+        label: "MIFOTRA: frequently asked questions on online examination in public service",
+        href: "https://www.mifotra.gov.rw/news-detail/frequently-asked-questions-on-online-examination-in-public-service",
+      },
     ],
     body: [
       {
@@ -288,8 +332,9 @@ export const GUIDES: Guide[] = [
         items: [
           "Start from the job description: the test usually covers the duties and knowledge it lists.",
           "Review the laws, policies or standards that govern the work, if it is a regulated field such as finance, procurement, health or education.",
-          "Practise writing clear answers by hand and against the clock, since many tests are timed and some are on paper.",
-          "Arrive early with your ID and the invitation. Late arrivals may not be let in.",
+          "For public service posts, expect a timed multiple-choice exam on a computer, with case studies or calculations at the end. Practise reading a scenario quickly and picking the best answer, and learn what the hiring institution is responsible for.",
+          "Private employers set their own tests, from a written task to a practical exercise. Ask what to expect if the invitation does not say.",
+          "Arrive early with your ID or passport and the invitation. Late arrivals may not be let in.",
         ],
       },
       { kind: "h2", text: "The interview" },
