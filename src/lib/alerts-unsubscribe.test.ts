@@ -151,4 +151,12 @@ describe("alerts and unsubscribing", () => {
     assert.equal(links.readUnsubscribeLink(who, `${token.slice(0, -1)}x`), null);
     assert.equal(links.readUnsubscribeLink(who, ""), null);
   });
+
+  it("still accepts links signed before UNSUBSCRIBE_SECRET was set", () => {
+    const saved = process.env.UNSUBSCRIBE_SECRET;
+    delete process.env.UNSUBSCRIBE_SECRET;
+    const early = new URL(links.unsubscribeLink("https://akazi.test", "a@x.rw"));
+    process.env.UNSUBSCRIBE_SECRET = saved;
+    assert.equal(links.readUnsubscribeLink(early.searchParams.get("e") ?? "", early.searchParams.get("t") ?? ""), "a@x.rw");
+  });
 });

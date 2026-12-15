@@ -5,31 +5,38 @@ import { subscribers } from "@/db/schema";
 import { rememberSubscriber, restoreStudyRecords } from "@/lib/record-log";
 
 /**
- * Signs unsubscribe links so only the person the email went to can stop their alerts. UNSUBSCRIBE_SECRET is generated
- * on Render; changing it breaks the links in emails already sent.
+ * Signs unsubscribe links so only the person the email went to can stop their alerts. New links use the first secret
+ * that is set: UNSUBSCRIBE_SECRET (generated on Render), else MAIL_HOOK_SECRET, else ADMIN_PASSWORD. A link is accepted
+ * if any of them signed it, so links from emails sent before UNSUBSCRIBE_SECRET existed keep working.
  */
-function secret() {
-  return (process.env.UNSUBSCRIBE_SECRET || process.env.MAIL_HOOK_SECRET || process.env.ADMIN_PASSWORD || "").trim();
+function secrets() {
+  return [process.env.UNSUBSCRIBE_SECRET, process.env.MAIL_HOOK_SECRET, process.env.ADMIN_PASSWORD]
+    .map((value) => (value ?? "").trim())
+    .filter(Boolean);
 }
 
-function signature(email: string) {
-  return createHmac("sha256", secret()).update(`akazi-unsubscribe-v1\n${email.trim().toLowerCase()}`).digest("base64url").slice(0, 32);
+function signature(email: string, secret: string) {
+  return createHmac("sha256", secret).update(`akazi-unsubscribe-v1\n${email.trim().toLowerCase()}`).digest("base64url").slice(0, 32);
 }
 
 export function unsubscribeLink(siteUrl: string, email: string) {
   const who = Buffer.from(email.trim().toLowerCase(), "utf8").toString("base64url");
-  return `${siteUrl}/alerts/unsubscribe?e=${who}&t=${signature(email)}`;
+  return `${siteUrl}/alerts/unsubscribe?e=${who}&t=${signature(email, secrets()[0] ?? "")}`;
 }
 
 /** The email address a link was made for, or null when the link is incomplete or was not signed by this site. */
 export function readUnsubscribeLink(who: string | undefined, token: string | undefined) {
-  if (!who || !token || !secret()) return null;
+  const keys = secrets();
+  if (!who || !token || keys.length === 0) return null;
   const email = Buffer.from(who, "base64url").toString("utf8");
   if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return null;
-  const expected = Buffer.from(signature(email));
   const actual = Buffer.from(token);
-  if (actual.length !== expected.length || !timingSafeEqual(actual, expected)) return null;
-  return email;
+  return keys.some((key) => {
+    const expected = Buffer.from(signature(email, key));
+    return actual.length === expected.length && timingSafeEqual(actual, expected);
+  })
+    ? email
+    : null;
 }
 
 export const UNSUBSCRIBE_REASONS = [
