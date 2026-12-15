@@ -55,6 +55,8 @@ export const metadata: Metadata = {
     url: "/",
     description: SITE_DESCRIPTION,
   },
+  // Proves ownership of https://akazi.co.rw/ to Google Search Console. Keep it: removing it unverifies the site.
+  verification: { google: "FNU2Km9mWQ5ZhUUTl_oufxUg2A1yS51Hz1fFHxKOWJ0" },
 };
 
 export const viewport: Viewport = {
