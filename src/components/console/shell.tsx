@@ -121,7 +121,7 @@ function pageTitle(path: string) {
   return NAV.find((item) => item.href !== "/admin" && path.startsWith(item.href))?.label ?? "Staff";
 }
 
-export function ConsoleShell({ counts, today, children }: { counts: ShellCounts; today: string; children: ReactNode }) {
+export function ConsoleShell({ counts, today, children }: { counts: ShellCounts; today: ReactNode; children: ReactNode }) {
   const [open, setOpen] = useState(false);
   const path = usePathname();
   const router = useRouter();
