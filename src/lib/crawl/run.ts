@@ -7,7 +7,7 @@ import { classifyPosting, mentionsRwanda, remoteFromAnywhere } from "../tag";
 import { extractDeadline } from "../url";
 import { notifyNewJobs } from "../alerts";
 import { jobKey } from "../job-key";
-import { restoreStudyRecords } from "../record-log";
+import { restoreStudyRecords, sentHistoryRestored } from "../record-log";
 import { syncJobArchive } from "../job-archive";
 import { readAshby } from "./ashby";
 import { readGreenhouse } from "./greenhouse";
@@ -264,7 +264,10 @@ export async function crawlAll(options?: { notify?: boolean }) {
   } catch (error) {
     notes.push(`History: ${errorMessage(error)}`);
   }
-  if (options?.notify !== false) {
+  if (options?.notify !== false && !sentHistoryRestored()) {
+    // Without the record of roles already emailed, every match would look new and go out again.
+    notes.push("Alerts: skipped because the record of roles already emailed could not be read");
+  } else if (options?.notify !== false) {
     try {
       const alertNote = await notifyNewJobs(newJobIds);
       if (alertNote) notes.push(alertNote);
