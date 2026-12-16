@@ -426,6 +426,128 @@ export const GUIDES: Guide[] = [
       },
     ],
   },
+  {
+    slug: "employment-contract-and-probation",
+    title: "Your employment contract and probation period",
+    summary:
+      "What Rwanda's labour law says a written contract must contain, how probation works, and what to check before you sign.",
+    reviewed: "2026-12-16",
+    minutes: 7,
+    related: [
+      { label: "Preparing for interviews and written tests", href: "/guides/interviews-and-written-tests" },
+      { label: "Browse open roles", href: "/" },
+    ],
+    sources: [
+      {
+        label: "MIFOTRA: Law nº 66/2018 of 30/08/2018 regulating labour in Rwanda",
+        href: "https://www.mifotra.gov.rw/fileadmin/user_upload/Mifotra/Publication/3.LAWS/New_Labour_Law_2018.pdf",
+      },
+      {
+        label: "MIFOTRA: Law nº 027/2023 of 18/05/2023 amending the labour law",
+        href: "https://www.mifotra.gov.rw/fileadmin/user_upload/Mifotra/Publication/3.LAWS/OG_n___Special_of_30.05.2023_Itegeko_rigenga_umurimo_mu_Rwanda___Abayobozi_RIB_RLRC.pdf",
+      },
+      {
+        label: "MIFOTRA: Ministerial Order nº 007/19.20 determining core elements of a written employment contract",
+        href: "https://www.mifotra.gov.rw/fileadmin/user_upload/Mifotra/Publication/6.MINISTERIAL_ORDERS/Iteka_rya_Minisitiri_rigena_iby_ingenzi_bikubiye_mu_masezerano_y_umurimo_yanditse.pdf",
+      },
+      {
+        label: "MIFOTRA: Ministerial Order nº 01/MIFOTRA/23 on working hours",
+        href: "https://www.mifotra.gov.rw/fileadmin/user_upload/Mifotra/Publication/6.MINISTERIAL_ORDERS/Ministerial_Order_on_employment_contracts_in_P._Service_and_working_hours_in_P_P_sectors_2023.pdf",
+      },
+      {
+        label: "MIFOTRA: Law nº 017/2020 of 07/10/2020 establishing the general statute governing public servants",
+        href: "https://www.mifotra.gov.rw/fileadmin/user_upload/Mifotra/Publication/3.LAWS/ITEGEKO__RISHYIRHO_SITATI_RUSANGE_IGENGA_ABAKOZI_BA_LETA_2020.pdf",
+      },
+      { label: "Rwanda Social Security Board (RSSB): services for employers", href: "https://www.rssb.rw" },
+    ],
+    body: [
+      {
+        kind: "p",
+        text: "A job offer is good news, but the contract is what you can rely on later, when there is a question about pay, leave or the end of the job. This guide explains what Rwanda's labour law, Law nº 66/2018 and its 2023 amendment, says about contracts and probation for jobs with private employers, including companies and NGOs. Public servants employed on a permanent basis are covered by the general statute for public servants instead, though contract staff in public institutions follow the labour law unless that statute says otherwise. International organisations often have their own staff rules: United Nations staff, for example, are employed under the UN's Staff Regulations and Rules.",
+      },
+      { kind: "h2", text: "Ask for a written contract" },
+      {
+        kind: "p",
+        text: "The law allows a contract to be written or unwritten, for a fixed term or with no end date. But an unwritten contract cannot last more than 90 consecutive days, so any job meant to last longer needs one in writing. Giving you a contract and a copy of it is one of the employer's duties under the law. Ask for it before your first day, read it, and keep your signed copy somewhere safe.",
+      },
+      {
+        kind: "p",
+        text: "The contract must be in one of Rwanda's official languages that you and the employer both understand. If you do not share a language, it is written in two: one you understand and one the employer understands.",
+      },
+      { kind: "h2", text: "What the contract must say" },
+      {
+        kind: "p",
+        text: "A ministerial order lists the core elements every written employment contract must contain. Check that yours covers each of them:",
+      },
+      {
+        kind: "ul",
+        items: [
+          "Who the employer and the employee are, the purpose of the contract, and what each side must do.",
+          "How long the contract lasts, and the date it starts.",
+          "The kind of job, its category or level, and where you will work.",
+          "The probation period.",
+          "Working hours, and how overtime is paid.",
+          "Your salary and benefits, any deductions from it, and the date and place it is paid.",
+          "How a transfer to another post or place would work.",
+          "How disputes are settled, and how the contract can be ended.",
+        ],
+      },
+      {
+        kind: "p",
+        text: "If you are asked to work abroad, the contract must also say for how long, in which currency you are paid while there, the terms of your return home, and where and how your social security contributions are paid.",
+      },
+      {
+        kind: "tip",
+        text: "Compare the contract with the offer you accepted. If the salary, title or place of work is different, ask about it before you sign, not after.",
+      },
+      { kind: "h2", text: "How probation works" },
+      {
+        kind: "ul",
+        items: [
+          "Probation cannot be longer than three months.",
+          "The employer may ask you to repeat it once, for up to three more months, but only for valid reasons linked to the work, your performance or your conduct, and only after a written evaluation of your performance that you have been given.",
+          "If probation goes well, the employer must confirm your employment in writing.",
+          "If a written evaluation shows you are not suited to the job, the employer can end the contract without notice. You are paid for the days you worked, but no terminal benefits.",
+          "If the same employer takes you back for the same job, you do not do probation again.",
+        ],
+      },
+      {
+        kind: "p",
+        text: "Probation still counts as service. Annual leave is one and a half working days for each month worked, and a new employee can take it after twelve months of service, probation included.",
+      },
+      {
+        kind: "tip",
+        text: "During probation, ask your supervisor early what a good result looks like and how you will be evaluated. Keep any written feedback you receive.",
+      },
+      { kind: "h2", text: "Pay, hours and social security" },
+      {
+        kind: "ul",
+        items: [
+          "Your salary is paid in full into a bank or other recognised financial institution account you give the employer in writing.",
+          "The employer must register you with the social security body, the Rwanda Social Security Board (RSSB), and pay contributions for you.",
+          "A 2023 ministerial order sets the working week for private sector employees at 40 hours, with overtime allowed as the order provides. Your contract should state your hours.",
+        ],
+      },
+      { kind: "h2", text: "When the job ends" },
+      {
+        kind: "p",
+        text: "After probation, unless a collective agreement, the employer's rules or your contract give more, either side must give notice in writing, with the reasons: at least 15 days if you have worked less than a year, and at least 30 days if you have worked more than a year. While serving notice given by the employer, you may take one day a week off to look for a new job. A fixed-term contract simply ends on the date it states, though both sides can agree to end it earlier.",
+      },
+      {
+        kind: "p",
+        text: "When a contract ends, the employer pays what you are owed and gives you a certificate of service showing the dates you worked and the posts you held. Ask for it in writing: an employer who does not give it within 15 days of a written request must pay you one month's salary in damages. Keep it with your CV papers, as future employers may ask for it.",
+      },
+      { kind: "h2", text: "If something goes wrong" },
+      {
+        kind: "p",
+        text: "Raise the problem first with your employer and, if your workplace has them, the employees' representatives. If that does not settle it, take it to the labour inspector for the area where the employer is based, and only then to court. A claim about work lapses two years after the dispute began, so do not wait too long, and keep your contract, payslips and letters.",
+      },
+      {
+        kind: "p",
+        text: "This guide summarises the law as published on the Ministry of Public Service and Labour (MIFOTRA) website. Labour rules are reviewed from time to time, so check the current texts there, or ask a labour inspector, before you rely on a detail.",
+      },
+    ],
+  },
 ];
 
 export function getGuide(slug: string) {
