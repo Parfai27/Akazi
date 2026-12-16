@@ -454,11 +454,16 @@ export const GUIDES: Guide[] = [
         label: "MIFOTRA: Ministerial Order nº 01/MIFOTRA/23 on working hours",
         href: "https://www.mifotra.gov.rw/fileadmin/user_upload/Mifotra/Publication/6.MINISTERIAL_ORDERS/Ministerial_Order_on_employment_contracts_in_P._Service_and_working_hours_in_P_P_sectors_2023.pdf",
       },
+      {
+        label: "MIFOTRA: Law nº 017/2020 of 07/10/2020 establishing the general statute governing public servants",
+        href: "https://www.mifotra.gov.rw/fileadmin/user_upload/Mifotra/Publication/3.LAWS/ITEGEKO__RISHYIRHO_SITATI_RUSANGE_IGENGA_ABAKOZI_BA_LETA_2020.pdf",
+      },
+      { label: "Rwanda Social Security Board (RSSB): services for employers", href: "https://www.rssb.rw" },
     ],
     body: [
       {
         kind: "p",
-        text: "A job offer is good news, but the contract is what you can rely on later, when there is a question about pay, leave or the end of the job. This guide explains what Rwanda's labour law, Law nº 66/2018 and its 2023 amendment, says about contracts and probation for jobs with private employers, including companies and NGOs. Civil servants are covered by the general statute for public service instead, and international organisations often have their own staff rules.",
+        text: "A job offer is good news, but the contract is what you can rely on later, when there is a question about pay, leave or the end of the job. This guide explains what Rwanda's labour law, Law nº 66/2018 and its 2023 amendment, says about contracts and probation for jobs with private employers, including companies and NGOs. Public servants employed on a permanent basis are covered by the general statute for public servants instead, though contract staff in public institutions follow the labour law unless that statute says otherwise. International organisations often have their own staff rules: United Nations staff, for example, are employed under the UN's Staff Regulations and Rules.",
       },
       { kind: "h2", text: "Ask for a written contract" },
       {
