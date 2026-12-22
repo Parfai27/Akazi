@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { useEffect, useId, useRef, useState, type FormEvent } from "react";
+import { FestiveLogoStar } from "@/components/festive";
 import { BellIcon, CloseIcon, MenuIcon, SearchIcon } from "@/components/icons";
 import { Logo } from "@/components/logo";
 
@@ -100,9 +101,10 @@ export function SiteHeader() {
         <Link
           href="/"
           aria-label="Akazi"
-          className="shrink-0 rounded-lg text-ink focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-forest"
+          className="relative shrink-0 rounded-lg text-ink focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-forest"
         >
           <Logo />
+          <FestiveLogoStar />
         </Link>
         <nav className="ml-2 hidden items-center gap-1 xl:flex" aria-label="Primary">
           {NAV.map((item) => (

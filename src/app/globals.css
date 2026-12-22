@@ -456,3 +456,39 @@ body {
     animation: none;
   }
 }
+
+/* End-of-year look (components/festive.tsx). Hidden unless the script there finds the season is on. */
+html:not([data-festive]) .akazi-festive,
+html:not([data-festive="holidays"]) .akazi-festive-holidays,
+html:not([data-festive="newyear"]) .akazi-festive-newyear {
+  display: none;
+}
+
+@keyframes akazi-bulb-kf {
+  50% {
+    opacity: 0.45;
+  }
+}
+
+.akazi-bulb {
+  animation: akazi-bulb-kf 3.6s ease-in-out infinite;
+}
+
+.akazi-bulb-1 {
+  animation-delay: -1.2s;
+}
+
+.akazi-bulb-2 {
+  animation-delay: -2.4s;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .akazi-bulb {
+    animation: none;
+  }
+}
+
+/* The alerts tip is placed for a page that starts with the top bar, so it moves down by the greeting's height. */
+html[data-festive] .akazi-alert-pop {
+  margin-top: 2.5rem;
+}
