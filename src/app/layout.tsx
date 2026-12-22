@@ -2,6 +2,7 @@ import type { Metadata, Viewport } from "next";
 import { Plus_Jakarta_Sans } from "next/font/google";
 import Link from "next/link";
 import { Suspense } from "react";
+import { FestiveSeason } from "@/components/festive";
 import { InstagramIcon, MailIcon, WhatsAppIcon } from "@/components/icons";
 import { Logo } from "@/components/logo";
 import { SiteFrame } from "@/components/site-frame";
@@ -67,7 +68,7 @@ export const viewport: Viewport = {
 export default function RootLayout({ children }: LayoutProps<"/">) {
   const ads = adConfig();
   return (
-    <html lang="en" className={`${outfit.variable} h-full antialiased`}>
+    <html lang="en" className={`${outfit.variable} h-full antialiased`} suppressHydrationWarning>
       {ads ? (
         <head>
           <script
@@ -78,6 +79,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
         </head>
       ) : null}
       <body className="flex min-h-full flex-col text-ink">
+        <FestiveSeason />
         <Suspense fallback={<div className="h-[4.5rem] border-b border-line bg-card/85" />}>
           <SiteFrame
             header={

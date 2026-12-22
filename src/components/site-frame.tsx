@@ -5,6 +5,7 @@ import { usePathname } from "next/navigation";
 import type { ReactNode } from "react";
 import { AlertNotice } from "@/components/alert-notice";
 import { ChatWidget } from "@/components/chat-widget";
+import { FestiveLights, FestiveStrip } from "@/components/festive";
 import { VisitBeacon } from "@/components/visit-beacon";
 
 export function SiteFrame({
@@ -27,7 +28,9 @@ export function SiteFrame({
       >
         Skip to content
       </a>
+      <FestiveStrip />
       {header}
+      <FestiveLights />
       <div id="content" tabIndex={-1} className="flex-1 outline-none">
         {children}
       </div>
