@@ -9,7 +9,8 @@ services:
     buildCommand: npm install --include=dev && npm run crawl && rm -rf .next && npm run build
     # The free instance is stopped above 512 MB. Without a cap Node lets its heap grow past that before it cleans
     # up, and the six-hourly crawl pushed it over. Only the running server is capped, not the build.
-    startCommand: NODE_OPTIONS=--max-old-space-size=320 npm start
+    # Next is started directly because npm would stay running beside it and use about 50 MB more.
+    startCommand: NODE_OPTIONS=--max-old-space-size=320 node node_modules/next/dist/bin/next start
     envVars:
       - key: NODE_VERSION
         value: "22"
