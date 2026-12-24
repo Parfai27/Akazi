@@ -35,6 +35,7 @@ export async function groqJson(
 
   // gpt-oss sometimes sends its answer as a call to a tool named after the schema, which Groq refuses because no
   // tools were offered. The answer is still in the error, so it is read from there; failing that, ask once more.
+  // It also sometimes leaves out a required part, which Groq refuses too; that is asked once more as well.
   for (let attempt = 0; attempt < 2; attempt += 1) {
     try {
       const response = await fetch("https://api.groq.com/openai/v1/chat/completions", {
@@ -45,11 +46,13 @@ export async function groqJson(
       });
       if (!response.ok) {
         const text = await response.text();
-        if (response.status === 400 && toolUseFailed(text)) {
+        const code = response.status === 400 ? errorCode(text) : undefined;
+        if (code === "tool_use_failed") {
           const recovered = fromFailedToolCall(text);
           if (recovered) return recovered;
           continue;
         }
+        if (code === "json_validate_failed") continue;
         console.error(`AI request failed: ${response.status} ${text.slice(0, 300)}`);
         return null;
       }
@@ -60,7 +63,7 @@ export async function groqJson(
       return null;
     }
   }
-  console.error("AI request failed: the model answered with a tool call twice");
+  console.error("AI request failed: the model gave an unusable answer twice");
   return null;
 }
 
@@ -68,11 +71,11 @@ function asObject(value: unknown): Record<string, unknown> | null {
   return value && typeof value === "object" && !Array.isArray(value) ? (value as Record<string, unknown>) : null;
 }
 
-function toolUseFailed(errorText: string) {
+function errorCode(errorText: string) {
   try {
-    return (JSON.parse(errorText) as { error?: { code?: string } }).error?.code === "tool_use_failed";
+    return (JSON.parse(errorText) as { error?: { code?: string } }).error?.code;
   } catch {
-    return false;
+    return undefined;
   }
 }
 
