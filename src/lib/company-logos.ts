@@ -24,6 +24,7 @@ const LOGOS: Record<string, CompanyLogo> = {
   },
   "Rising Academies": { src: "https://www.risingacademies.com/favicon.ico", cover: true },
   "Access Bank": { src: "https://www.accessbankplc.com/favicon.ico", cover: true },
+  "Vivo Energy": { src: "/logos/vivo-energy.png", cover: true },
   Ampersand: { src: "https://ampersand.energy/favicon.ico", cover: true },
   "Ampersand Rwanda Ltd": { src: "https://ampersand.energy/favicon.ico", cover: true },
   Bralirwa: { src: "/logos/bralirwa.png", bg: "#000000" },
