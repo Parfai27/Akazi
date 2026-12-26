@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { HeroHills } from "@/components/hero-hills";
-import { notFound } from "next/navigation";
+import { notFound, redirect } from "next/navigation";
 import { Suspense } from "react";
 import { CompanyMark } from "@/components/company-mark";
 import {
@@ -65,6 +65,12 @@ export default async function JobPage({ params }: { params: Promise<Params> }) {
   if (!data) {
     if (id === EMPTY_JOB_ID) return <EmptyBoard />;
     notFound();
+  }
+  // A repeat of an opening listed from a more direct source opens that listing, whose Apply link is better. The
+  // redirect is temporary because the copy is shown again if that listing goes away first.
+  if (data.listedAs) {
+    const better = await getJobPage(data.listedAs);
+    if (better && !better.listedAs) redirect(`/jobs/${data.listedAs}`);
   }
 
   const { job } = data;
