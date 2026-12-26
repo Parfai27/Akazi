@@ -195,6 +195,14 @@ export const jobSources: JobSource[] = [
     scope: "rwanda",
   },
   {
+    id: "vivo-energy",
+    name: "Vivo Energy",
+    careerUrl: "https://apply.workable.com/vivo-energy/",
+    type: "workable",
+    boardToken: "vivo-energy",
+    scope: "rwanda",
+  },
+  {
     id: "ampersand",
     name: "Ampersand",
     careerUrl: "https://ampersand-energy.breezy.hr/",
