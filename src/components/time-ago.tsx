@@ -13,19 +13,30 @@ function label(iso: string, now: number) {
   const days = Math.round(hours / 24);
   if (days === 1) return "yesterday";
   if (days < 30) return `${days} days ago`;
-  return new Date(then).toLocaleDateString("en-GB", { day: "numeric", month: "short" });
+  return shortDate(iso);
 }
 
-/** A relative time that keeps itself current while the page stays open. */
+function shortDate(iso: string) {
+  const then = Date.parse(iso);
+  if (Number.isNaN(then)) return "";
+  return new Date(then).toLocaleDateString("en-GB", { day: "numeric", month: "short", timeZone: "Africa/Kigali" });
+}
+
+/**
+ * A relative time that keeps itself current while the page stays open. The prebuilt page holds the plain date, and
+ * the browser turns it into "3 days ago": reading the clock while a page is prebuilt makes Next leave everything up
+ * to the nearest Suspense out of the saved HTML, which here is the whole page, so search engines were sent no text.
+ */
 export function TimeAgo({ iso, className }: { iso: string; className?: string }) {
-  const [now, setNow] = useState(() => Date.now());
+  const [now, setNow] = useState<number | null>(null);
   useEffect(() => {
+    queueMicrotask(() => setNow(Date.now()));
     const timer = window.setInterval(() => setNow(Date.now()), 30_000);
     return () => window.clearInterval(timer);
   }, []);
   return (
-    <time dateTime={iso} className={className} suppressHydrationWarning>
-      {label(iso, now)}
+    <time dateTime={iso} className={className}>
+      {now === null ? shortDate(iso) : label(iso, now)}
     </time>
   );
 }

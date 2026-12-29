@@ -2,7 +2,7 @@
 
 import { BackToTop } from "@/components/back-to-top";
 import { usePathname } from "next/navigation";
-import type { ReactNode } from "react";
+import { Suspense, type ReactNode } from "react";
 import { AlertNotice } from "@/components/alert-notice";
 import { ChatWidget } from "@/components/chat-widget";
 import { FestiveLights, FestiveStrip } from "@/components/festive";
@@ -35,7 +35,11 @@ export function SiteFrame({
         {children}
       </div>
       {footer}
-      <AlertNotice />
+      {/* It reads the address's query, which a prebuilt page does not have. Without a boundary of its own, the whole
+          page is sent hidden and drawn a second time in the browser. */}
+      <Suspense fallback={null}>
+        <AlertNotice />
+      </Suspense>
       <ChatWidget />
       <BackToTop />
       <VisitBeacon />
