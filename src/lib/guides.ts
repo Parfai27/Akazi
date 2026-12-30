@@ -548,6 +548,134 @@ export const GUIDES: Guide[] = [
       },
     ],
   },
+  {
+    slug: "reading-your-payslip",
+    title: "Reading your payslip: PAYE and RSSB deductions",
+    summary:
+      "What comes off a salary in Rwanda before it reaches your account: income tax (PAYE), pension, maternity leave, medical and CBHI contributions, and how to check your employer has paid them.",
+    reviewed: "2026-12-17",
+    minutes: 6,
+    related: [
+      { label: "Your employment contract and probation period", href: "/guides/employment-contract-and-probation" },
+      { label: "Browse open roles", href: "/" },
+    ],
+    sources: [
+      {
+        label: "Rwanda Revenue Authority: calculate PAYE (tax bands)",
+        href: "https://www.rra.gov.rw/en/domestic-tax-services/employment-tax-paye/calculate-paye",
+      },
+      {
+        label: "Rwanda Revenue Authority: declaring PAYE and RSSB contributions",
+        href: "https://www.rra.gov.rw/en/domestic-tax-services/employment-tax-paye/declare-paye",
+      },
+      {
+        label: "Rwanda Revenue Authority: pension scheme contribution",
+        href: "https://www.rra.gov.rw/en/domestic-tax-services/rssb-contributions/pension-scheme-contribution",
+      },
+      {
+        label: "Rwanda Revenue Authority: maternity leave contribution",
+        href: "https://www.rra.gov.rw/en/domestic-tax-services/rssb-contributions/maternity-leave-contribution",
+      },
+      {
+        label: "Rwanda Revenue Authority: medical scheme contribution",
+        href: "https://www.rra.gov.rw/en/domestic-tax-services/rssb-contributions/medical-scheme-contribution",
+      },
+      {
+        label: "Rwanda Revenue Authority: CBHI contribution",
+        href: "https://www.rra.gov.rw/en/domestic-tax-services/rssb-contributions/cbhi-contribution",
+      },
+      {
+        label:
+          "RSSB publications: communiqué on separate declaration of pension and occupational hazards contributions (November 2026) and pension reform FAQs",
+        href: "https://www.rssb.rw/publications",
+      },
+      { label: "RSSB: pension scheme", href: "https://www.rssb.rw/schemes/pension-scheme" },
+      { label: "RSSB: medical scheme (RAMA)", href: "https://www.rssb.rw/schemes/medical-scheme" },
+    ],
+    body: [
+      {
+        kind: "p",
+        text: "Your contract states a salary, but the amount that reaches your bank account is smaller. The difference is made up of income tax and social security contributions that your employer must deduct, declare and pay on your behalf. Knowing what each line on your payslip means helps you check that you are paid correctly, and that the money taken for your pension actually reaches it.",
+      },
+      { kind: "h2", text: "Gross pay and net pay" },
+      {
+        kind: "p",
+        text: "Gross pay is everything your employer pays you for the month: basic salary plus allowances such as transport or housing. Net pay is what is left after deductions. A good payslip shows both, lists each deduction separately, and names the month it covers. If yours only shows one figure, ask for a full breakdown.",
+      },
+      { kind: "h2", text: "Income tax (PAYE)" },
+      {
+        kind: "p",
+        text: "PAYE (pay as you earn) is the tax on employment income, collected by the Rwanda Revenue Authority (RRA). It covers everything your employer pays you for your work, in cash or in kind, not only the basic salary. RRA sets these monthly bands:",
+      },
+      {
+        kind: "ul",
+        items: [
+          "The first 60,000 Frw of taxable pay a month: 0%.",
+          "From 60,001 to 100,000 Frw: 10%.",
+          "From 100,001 to 200,000 Frw: 20%.",
+          "Above 200,000 Frw: 30%.",
+        ],
+      },
+      {
+        kind: "p",
+        text: "Each rate applies only to the part of your pay inside that band. On taxable pay of 300,000 Frw a month, the tax is nothing on the first 60,000, 4,000 on the next 40,000, 20,000 on the next 100,000 and 30,000 on the last 100,000: 54,000 Frw in total. RRA has a tax calculator on its website if you want to check your own figure.",
+      },
+      { kind: "h2", text: "Pension" },
+      {
+        kind: "p",
+        text: "Every employee in formal employment contributes to the pension scheme run by the Rwanda Social Security Board (RSSB). Since January 2025 the rate has been 12% of pay: 6% deducted from your salary and 6% paid by your employer. The same reform widened the pay it is calculated on, so it now follows your gross pay, including transport allowance, rather than only basic salary and housing allowance.",
+      },
+      {
+        kind: "p",
+        text: "The rate is rising. RSSB has told employers that the total pension contribution goes up from 12% to 14% on 1 January 2027, under a presidential order of December 2024, and its reform FAQs say further yearly increases are planned. Check your January 2027 payslip to see how the new rate is shared between you and your employer. RSSB has said employers may choose to cover the increase for their staff, so ask yours.",
+      },
+      { kind: "h2", text: "Maternity leave" },
+      {
+        kind: "p",
+        text: "All workers under the labour law or the public service statutes pay into the maternity leave scheme, men and women alike. The rate is 0.6% of gross salary: 0.3% from you and 0.3% from your employer. The scheme lets a mother receive her full salary during 14 weeks of maternity leave.",
+      },
+      { kind: "h2", text: "Medical insurance (RAMA)" },
+      {
+        kind: "p",
+        text: "If your employer belongs to the RSSB medical scheme, often called RAMA, 15% of your basic salary goes to it: 7.5% from you and 7.5% from your employer. Civil servants are members automatically; private employers can join if they meet RSSB's conditions. RSSB then pays 85% of the cost of covered treatment and prescribed medicines, and you pay the other 15%. Many private employers use another insurer or none, so this line will not be on every payslip.",
+      },
+      { kind: "h2", text: "Community-based health insurance (CBHI)" },
+      {
+        kind: "p",
+        text: "Employees also pay a CBHI (Mutuelle de santé) contribution of 0.5% of their net salary, which the employer deducts and pays. It helps fund health cover for people on low incomes.",
+      },
+      { kind: "h2", text: "Contributions your employer pays" },
+      {
+        kind: "p",
+        text: "Your employer pays its own share of the pension, maternity leave and medical contributions on top of your salary, so those shares should not reduce your net pay. Employers also declare an occupational hazards contribution of 2% of pay to RSSB, which covers you for accidents at work, on the way to and from work, and for work-related illness. Some payslips list the employer's contributions so you can see the full cost of your job. If you cannot tell which lines are taken from you and which are your employer's, ask HR to go through the payslip with you.",
+      },
+      {
+        kind: "tip",
+        text: "Keep every payslip, on paper or as a PDF. They are your proof of income for a bank loan or a rental, and your evidence if there is ever a dispute about pay or unpaid contributions.",
+      },
+      { kind: "h2", text: "Check that your contributions were paid" },
+      {
+        kind: "p",
+        text: "A deduction on your payslip shows that money was taken from your salary. It does not prove your employer passed it on. You can see what was paid for you on RSSB's member portal, Imisanzu (imisanzu.rssb.rw), using your RSSB number. If you do not have an RSSB number yet, you can request one on the RSSB website.",
+      },
+      {
+        kind: "ol",
+        items: [
+          "Every few months, open your contribution history on Imisanzu and compare it with your payslips.",
+          "If months are missing or the amounts look wrong, ask your employer's HR or finance team first, in writing, and keep their answer.",
+          "If it is not put right, contact RSSB on its toll-free line, 4044, or at an RSSB branch. For PAYE questions, RRA's call centre is 3004.",
+        ],
+      },
+      {
+        kind: "p",
+        text: "Your pension contributions stay on your RSSB number when you change jobs, so the record follows you through your whole career. Gaps are easier to fix soon after they happen than years later at retirement.",
+      },
+      {
+        kind: "p",
+        text: "Rates and tax bands change from time to time. This guide reflects what RRA and RSSB published as of the date above; check their websites for the current figures before you rely on one.",
+      },
+    ],
+  },
 ];
 
 export function getGuide(slug: string) {
