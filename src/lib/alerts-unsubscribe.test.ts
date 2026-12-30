@@ -68,14 +68,14 @@ after(() => {
   fs.rmSync(scratch, { recursive: true, force: true });
 });
 
-function addRole(externalId: string, title: string) {
+function addRole(externalId: string, title: string, sourceId = "test") {
   const now = new Date().toISOString();
   database.db
     .insert(schema.jobs)
     .values({
-      sourceId: "test",
+      sourceId,
       externalId,
-      publicId: `test${externalId}`.padEnd(16, "0"),
+      publicId: `${sourceId}${externalId}`.padEnd(16, "0"),
       title,
       company: "Test Co",
       location: "Kigali, Rwanda",
@@ -101,6 +101,13 @@ function addPerson(email: string, unsubscribedAt: string | null = null) {
     .run();
 }
 
+function lastEmailWas(email: string, hoursAgo: number) {
+  database
+    .sqlite()
+    .prepare("UPDATE subscribers SET last_alert_at = ? WHERE email = ?")
+    .run(new Date(Date.now() - hoursAgo * 3_600_000).toISOString(), email);
+}
+
 function linkIn(html: string) {
   const match = html.match(/href="(https:\/\/akazi\.test\/alerts\/unsubscribe\?[^"]+)"/);
   assert.ok(match, "the email has an unsubscribe link");
@@ -124,10 +131,19 @@ describe("alerts and unsubscribing", () => {
     assert.equal(sentMail.length, 1, "the same role is not sent twice");
   });
 
-  it("sends a new matching role on the next crawl, and nothing after unsubscribing", async () => {
+  it("holds a new role until a day has passed, even after a restart, and sends nothing after unsubscribing", async () => {
     addRole("2", "Senior Software Engineer");
     await alerts.notifyMatches();
+    assert.equal(sentMail.length, 1, "no second email the same day");
+
+    const file = JSON.parse(Buffer.from(files.get("alert-sent") ?? "", "base64").toString("utf8")) as { last?: Record<string, string> };
+    assert.ok(file.last?.["stays@x.rw"], "the time of the last email is kept where it survives a deploy");
+
+    lastEmailWas("stays@x.rw", 25);
+    await alerts.notifyMatches();
     assert.equal(sentMail.length, 2);
+    assert.match(sentMail[1].html, /Senior Software Engineer/);
+    assert.match(sentMail[1].html, /alerts\/manage\?/, "the email links to the preferences page");
 
     assert.equal(await links.unsubscribe("stays@x.rw", "I found a job: thanks"), true);
     const person = database.db.select().from(schema.subscribers).all().find((row) => row.email === "stays@x.rw");
@@ -137,9 +153,41 @@ describe("alerts and unsubscribing", () => {
     assert.ok(kept.unsubscribedAt, "the unsubscribe is saved where it survives a deploy");
     assert.equal(kept.unsubscribeReason, "I found a job: thanks");
 
+    lastEmailWas("stays@x.rw", 25);
     addRole("3", "Software Engineering Intern");
     await alerts.notifyMatches();
     assert.equal(sentMail.length, 2, "no email after unsubscribing");
+  });
+
+  it("keeps to one email a week and to a pause when asked", () => {
+    const hours = (count: number) => new Date(Date.now() - count * 3_600_000).toISOString();
+    const weekly = JSON.stringify({ frequency: "weekly" });
+    assert.equal(alerts.alertDue({ prefs: "", lastAlertAt: null }), true);
+    assert.equal(alerts.alertDue({ prefs: "", lastAlertAt: hours(6) }), false);
+    assert.equal(alerts.alertDue({ prefs: "", lastAlertAt: hours(24) }), true);
+    assert.equal(alerts.alertDue({ prefs: weekly, lastAlertAt: hours(72) }), false);
+    assert.equal(alerts.alertDue({ prefs: weekly, lastAlertAt: hours(24 * 7) }), true);
+    const pausedUntil = new Date(Date.now() + 86_400_000).toISOString();
+    assert.equal(alerts.alertDue({ prefs: JSON.stringify({ pausedUntil }), lastAlertAt: null }), false);
+  });
+
+  it("lets someone choose a weekly email instead of leaving, and keeps the choice", async () => {
+    addPerson("weekly@x.rw");
+    assert.equal(await links.softenAlerts("weekly@x.rw", "weekly"), true);
+    const kept = JSON.parse(records.get("subscriber")?.get("weekly@x.rw") ?? "{}") as { prefs?: string; unsubscribedAt?: string | null };
+    assert.equal(JSON.parse(kept.prefs ?? "{}").frequency, "weekly");
+    assert.equal(kept.unsubscribedAt, null);
+  });
+
+  it("does not send the same opening again when it arrives from another source", async () => {
+    addPerson("copies@x.rw");
+    const id = database.db.select().from(schema.subscribers).all().find((row) => row.email === "copies@x.rw")!.id;
+    await alerts.matchSubscriber(id);
+    const before = sentMail.length;
+    addRole("1-again", "Software Engineer", "other-board");
+    lastEmailWas("copies@x.rw", 25);
+    await alerts.matchSubscriber(id);
+    assert.equal(sentMail.length, before);
   });
 
   it("refuses links that were changed or made for someone else", () => {

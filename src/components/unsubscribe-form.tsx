@@ -1,11 +1,23 @@
 "use client";
 
 import Link from "next/link";
-import { useActionState, useEffect, useRef, useState } from "react";
+import { useActionState, useEffect, useRef, useState, type ReactNode } from "react";
 import { leaveAlerts, type LeaveState } from "@/app/alerts/unsubscribe/actions";
 import { AlertCircleIcon, CheckIcon } from "@/components/icons";
 
 const initial: LeaveState = {};
+
+const INSTEAD =
+  "inline-flex min-h-11 items-center justify-center rounded-xl border border-forest bg-card px-4 text-sm font-semibold text-forest hover:bg-mint-50 disabled:opacity-60";
+
+function Instead({ text, children }: { text: string; children: ReactNode }) {
+  return (
+    <div className="grid justify-items-start gap-3 rounded-xl bg-mint-50 p-4 text-sm leading-6">
+      <p>{text}</p>
+      {children}
+    </div>
+  );
+}
 
 export function UnsubscribeForm({
   email,
@@ -28,6 +40,19 @@ export function UnsubscribeForm({
     if (state.error) errorRef.current?.focus();
     else if (state.ok) doneRef.current?.focus();
   }, [state]);
+
+  if (state.ok && state.kept) {
+    return (
+      <div ref={doneRef} tabIndex={-1} role="status" className="flex items-start gap-3 text-base leading-7 outline-none">
+        <CheckIcon className="mt-1 size-5 shrink-0 text-forest" />
+        <span>
+          {state.kept === "weekly"
+            ? "Done. You will now get one email a week at most."
+            : "Done. You will not get alerts for three months. They start again after that, and you can stop them any time."}
+        </span>
+      </div>
+    );
+  }
 
   if (state.ok) {
     return (
@@ -76,6 +101,27 @@ export function UnsubscribeForm({
           </label>
         ))}
       </fieldset>
+      <div aria-live="polite">
+        {reason === "I get too many emails" ? (
+          <Instead text="You can get one email a week, with the best matches together.">
+            <button type="submit" name="instead" value="weekly" disabled={pending} className={INSTEAD}>
+              Send one email a week
+            </button>
+          </Instead>
+        ) : reason === "The roles don't match what I studied" ? (
+          <Instead text="You can choose the kinds of work, places and level you want.">
+            <Link href={`/alerts/manage?e=${encodeURIComponent(who)}&t=${encodeURIComponent(token)}`} className={INSTEAD}>
+              Change what I get
+            </Link>
+          </Instead>
+        ) : reason === "I'm not looking for work right now" ? (
+          <Instead text="You can pause alerts for three months without signing up again later.">
+            <button type="submit" name="instead" value="pause" disabled={pending} className={INSTEAD}>
+              Pause for three months
+            </button>
+          </Instead>
+        ) : null}
+      </div>
       <label className="block text-sm">
         <span className="mb-1 block text-muted">Or tell us in your own words (optional)</span>
         <textarea

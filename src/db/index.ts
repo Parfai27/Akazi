@@ -128,6 +128,12 @@ function openDatabase() {
   if (!subscriberColumns.some((column) => column.name === "unsubscribe_reason")) {
     sqlite.exec("ALTER TABLE subscribers ADD COLUMN unsubscribe_reason TEXT NOT NULL DEFAULT ''");
   }
+  if (!subscriberColumns.some((column) => column.name === "prefs")) {
+    sqlite.exec("ALTER TABLE subscribers ADD COLUMN prefs TEXT NOT NULL DEFAULT ''");
+  }
+  if (!subscriberColumns.some((column) => column.name === "last_alert_at")) {
+    sqlite.exec("ALTER TABLE subscribers ADD COLUMN last_alert_at TEXT");
+  }
   if (!subscriberColumns.some((column) => column.name === "cv_file")) {
     sqlite.exec("ALTER TABLE subscribers ADD COLUMN cv_file BLOB");
   }

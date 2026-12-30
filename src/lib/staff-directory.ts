@@ -146,11 +146,11 @@ export async function getSignup(id: number) {
   if (!Number.isInteger(id) || id <= 0) return null;
   const row = sqlite()
     .prepare(
-      `SELECT id, name, email, studies, cv_text AS cvText, created_at AS createdAt
+      `SELECT id, name, email, studies, cv_text AS cvText, created_at AS createdAt, prefs
        FROM subscribers WHERE id = ?`,
     )
     .get(id) as
-    | { id: number; name: string; email: string; studies: string; cvText: string; createdAt: string }
+    | { id: number; name: string; email: string; studies: string; cvText: string; createdAt: string; prefs: string }
     | undefined;
   if (!row) return null;
   const file = await signupCv(row.email);
