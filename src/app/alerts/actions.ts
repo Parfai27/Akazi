@@ -5,24 +5,22 @@ import { eq } from "drizzle-orm";
 import { extractText } from "unpdf";
 import { db, sqlite } from "@/db";
 import { subscribers } from "@/db/schema";
-import { mailConfigured, matchSubscriber } from "@/lib/alerts";
-import { cleanPrefs, wantedKinds, type AlertPrefs } from "@/lib/alert-prefs";
+import { matchSubscriber } from "@/lib/alerts";
+import { cleanPrefs, type AlertPrefs } from "@/lib/alert-prefs";
 import { rememberCv, rememberSubscriber } from "@/lib/record-log";
-import { readUnsubscribeLink, savePreferences } from "@/lib/unsubscribe";
+import { studiedBy, studiedLabels } from "@/lib/study-fields";
+import { findSubscriber, readUnsubscribeLink, savePreferences } from "@/lib/unsubscribe";
 
 export type AlertState = {
   error?: string;
   ok?: boolean;
-  matched?: number;
   sent?: number;
-  queued?: number;
-  mailReady?: boolean;
+  failed?: boolean;
 };
 
 /** The choices from the sign-up or preferences form. */
 function prefsFrom(formData: FormData): AlertPrefs {
   return cleanPrefs({
-    kinds: formData.getAll("kind"),
     places: formData.getAll("place"),
     experience: formData.get("experience"),
     frequency: formData.get("frequency"),
@@ -38,7 +36,10 @@ export async function updatePreferences(_prev: PreferencesState, formData: FormD
   const studies = String(formData.get("studies") ?? "").trim().slice(0, 200);
   const prefs = prefsFrom(formData);
   if (formData.getAll("place").length === 0) return { error: "Choose where you want to work." };
-  if (prefs.kinds.length === 0 && studies.length < 3) return { error: "Add what you studied, or pick a kind of work." };
+  const person = await findSubscriber(email);
+  if (studiedLabels(studiedBy({ studies, cvText: person?.cvText ?? "" })).length === 0) {
+    return { error: "Add what you studied, for example Civil Engineering." };
+  }
   if (!(await savePreferences(email, prefs, { studies, resume: true }))) {
     return { error: "We could not save that just now. Please try again in a moment." };
   }
@@ -99,8 +100,12 @@ export async function subscribe(_prev: AlertState, formData: FormData): Promise<
   const cvText = cv.text.trim().slice(0, 20000);
   const prefs = prefsFrom(formData);
   if (formData.getAll("place").length === 0) return { error: "Choose where you want to work." };
-  if (studies.length < 3 && prefs.kinds.length === 0 && wantedKinds(prefs, studies, cvText).length === 0) {
-    return { error: "Add what you studied, or pick a kind of work, so we know what to send you." };
+  if (studiedLabels(studiedBy({ studies, cvText })).length === 0) {
+    return {
+      error: cvText
+        ? "We could not find what you studied in your CV. Add it above, for example Civil Engineering."
+        : "Add what you studied, for example Civil Engineering.",
+    };
   }
   const storedPrefs = JSON.stringify(prefs);
 
@@ -138,9 +143,7 @@ export async function subscribe(_prev: AlertState, formData: FormData): Promise<
   const result = await matchSubscriber(subscriberId!);
   return {
     ok: true,
-    matched: result.matched,
     sent: result.sent,
-    queued: result.queued,
-    mailReady: mailConfigured(),
+    failed: result.failed,
   };
 }

@@ -243,7 +243,7 @@ export default async function JobPage({ params }: { params: Promise<Params> }) {
           ) : null}
 
           <Link
-            href={`/alerts?studies=${encodeURIComponent(kind ? kind.replace(" & ", " and ") : job.title)}`}
+            href="/alerts"
             className="flex items-start gap-3 rounded-2xl border border-line bg-card p-5 hover:border-forest print:hidden"
           >
             <span className="inline-flex size-10 shrink-0 items-center justify-center rounded-full bg-chip text-forest">

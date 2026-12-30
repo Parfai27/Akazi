@@ -408,6 +408,9 @@ async function fetchBundle(): Promise<KeptBundle> {
 const SENT_FILE = "alert-sent";
 const SENT_SAVE_ATTEMPTS = 3;
 
+/** Marks a kept key that names an opening by employer and title instead of by source and id. */
+export const ROLE_KEY = "=role\t";
+
 function cleanSentKeys(value: unknown) {
   if (!Array.isArray(value)) return [];
   return value.filter((item): item is string => typeof item === "string" && item.indexOf("\t") > 0);
@@ -437,22 +440,13 @@ async function readSentFile(): Promise<SentFile | null> {
   }
 }
 
-/**
- * Adds roles to the list of what this person was sent. The file is read again right before each write and merged, so
- * another server's additions are kept. Pass `at` when an alert has just gone out. False when the list could not be
- * saved after a few tries.
- */
-export async function rememberSent(email: string, keys: string[], at?: string) {
-  if (!hookReady() || !email) return false;
-  const additions = cleanSentKeys(keys);
-  if (additions.length === 0) return true;
-  const person = email.toLowerCase();
+/** Reads the sent file, changes it and writes it back. False when that did not work after a few tries. */
+async function changeSentFile(change: (file: SentFile) => void) {
   for (let attempt = 0; attempt < SENT_SAVE_ATTEMPTS; attempt += 1) {
     if (attempt > 0) await new Promise((resolve) => setTimeout(resolve, 2_000 * attempt));
     const current = await readSentFile();
     if (!current) continue;
-    current.sent.set(person, [...new Set([...(current.sent.get(person) ?? []), ...additions])]);
-    if (at) current.last.set(person, at);
+    change(current);
     const bytes = Buffer.from(
       JSON.stringify({ sent: Object.fromEntries(current.sent), last: Object.fromEntries(current.last) }),
       "utf8",
@@ -464,6 +458,34 @@ export async function rememberSent(email: string, keys: string[], at?: string) {
   }
   console.error(`Could not save the roles already emailed to one subscriber after ${SENT_SAVE_ATTEMPTS} tries`);
   return false;
+}
+
+/**
+ * Adds roles to the list of what this person was sent, and the time as their last alert. Done before the email goes
+ * out: if this cannot be saved nothing is sent, so a lost record never leads to the same role twice. The file is read
+ * again right before each write and merged, so another server's additions are kept.
+ */
+export async function rememberSent(email: string, keys: string[], at?: string) {
+  if (!hookReady() || !email) return false;
+  const additions = cleanSentKeys(keys);
+  if (additions.length === 0) return true;
+  const person = email.toLowerCase();
+  return changeSentFile((file) => {
+    file.sent.set(person, [...new Set([...(file.sent.get(person) ?? []), ...additions])]);
+    if (at) file.last.set(person, at);
+  });
+}
+
+/** Takes roles back off the list when the mail service refused the email, so they can go in a later one. */
+export async function forgetSent(email: string, keys: string[], lastAlertAt: string | null) {
+  if (!hookReady() || !email) return false;
+  const person = email.toLowerCase();
+  const gone = new Set(keys);
+  return changeSentFile((file) => {
+    file.sent.set(person, (file.sent.get(person) ?? []).filter((key) => !gone.has(key)));
+    if (lastAlertAt) file.last.set(person, lastAlertAt);
+    else file.last.delete(person);
+  });
 }
 
 function applyBundle(bundle: KeptBundle) {
@@ -494,6 +516,7 @@ function applyBundle(bundle: KeptBundle) {
        status = excluded.status,
        detail = excluded.detail`,
   );
+  const addRole = db.prepare("INSERT OR IGNORE INTO sent_roles (email, role_key) VALUES (?, ?)");
   const markSeen = db.prepare("UPDATE jobs SET is_new = 0 WHERE source_id = ? AND external_id = ?");
 
   const write = db.transaction(() => {
@@ -516,6 +539,10 @@ function applyBundle(bundle: KeptBundle) {
       for (const key of person.sent ?? []) {
         const splitAt = key.indexOf("\t");
         if (!stored || splitAt <= 0) continue;
+        if (key.startsWith(ROLE_KEY)) {
+          addRole.run(person.email.toLowerCase(), key.slice(ROLE_KEY.length));
+          continue;
+        }
         const job = findJob.get(key.slice(0, splitAt), key.slice(splitAt + 1)) as { id: number } | undefined;
         if (!job) continue;
         upsertMail.run(stored.id, job.id, "sent", null, person.updatedAt || person.createdAt);

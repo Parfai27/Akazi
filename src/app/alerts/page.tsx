@@ -12,12 +12,12 @@ export const metadata = pageMeta({
 
 const PROMISES = [
   {
-    title: "Only work that fits",
-    body: "Each role must match the kind of work, place and level you choose. If you studied civil engineering, you will not get software jobs.",
+    title: "Only jobs that ask for your studies",
+    body: "A job is sent only when its title names your profession, or when the employer asks for what you studied. We do not guess from similar words.",
   },
   {
     title: "One email a day at most",
-    body: "All your matches come together, or once a week if you prefer. On days with no match, you hear nothing.",
+    body: "Only new jobs, and never the same one twice. Choose once a week if you prefer. On days without a new job, you hear nothing.",
   },
   {
     title: "Easy to change or stop",
@@ -32,7 +32,7 @@ export default function AlertsPage() {
         crumbs={[{ label: "Alerts", icon: <BellIcon /> }]}
         photo={{ src: "/people/hero-1.jpg", position: "center 8%" }}
         title="Job alerts that fit you"
-        lede="Tell us what you want once. We check employers across Rwanda through the day and email you only the roles that fit."
+        lede="Tell us what you studied. We check employers across Rwanda through the day and email you only new jobs that ask for it."
         compact
       />
       <div className="relative mx-auto -mt-12 w-full max-w-6xl px-4 sm:px-6">

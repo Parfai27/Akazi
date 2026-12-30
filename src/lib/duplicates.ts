@@ -75,7 +75,16 @@ function singular(word: string) {
 
 /** A title reduced to its words: "Branch Managers." and "Branch manager" give the same key. */
 export function titleKey(title: string) {
-  return words(fold(title)).map(singular).join(" ");
+  return words(fold(withoutInitials(title))).map(singular).join(" ");
+}
+
+/** "Head of Non Revenue Water (NRW)" says the same thing twice, so the bracket is dropped. "Officer (IT)" keeps its own. */
+function withoutInitials(title: string) {
+  return title.replace(/\s*\(([A-Za-z]{2,8})\)/g, (bracket, short: string, at: number) => {
+    const before = words(fold(title.slice(0, at)));
+    const initials = before.slice(-short.length).map((word) => word[0]).join("");
+    return initials === short.toLowerCase() ? "" : bracket;
+  });
 }
 
 /**
@@ -187,4 +196,12 @@ export function duplicateOf<T extends DuplicateCandidate>(postings: T[]): Map<st
 export function distinctOpenings<T extends DuplicateCandidate>(postings: T[]): T[] {
   const hidden = duplicateOf(postings);
   return postings.filter((posting) => !hidden.has(posting.publicId));
+}
+
+/**
+ * Names one opening whatever source or id it comes with, so it can be recognised after it closes and is posted again.
+ * An employer known by several names gives several keys; any shared key means the same opening.
+ */
+export function roleKeys(job: { title: string; company: string }): string[] {
+  return readings(job).flatMap((reading) => [...reading.employers].map((employer) => `${employer}|${reading.title}`));
 }
