@@ -15,6 +15,10 @@ export type KeptSubscriber = {
   /** Set when the person unsubscribed; cleared when they sign up again. */
   unsubscribedAt?: string | null;
   unsubscribeReason?: string;
+  /** What they asked their alerts to be, as JSON. Missing for people who signed up before it. */
+  prefs?: string;
+  /** When their last alert email went out. Kept in the sent file, not in the signup record. */
+  lastAlertAt?: string | null;
 };
 
 export type KeptMail = {
@@ -178,6 +182,7 @@ function subscriberPayload(row: KeptSubscriber) {
     updatedAt: row.updatedAt || row.createdAt,
     unsubscribedAt: row.unsubscribedAt || null,
     unsubscribeReason: row.unsubscribedAt ? cleanText(row.unsubscribeReason || "", 500) : "",
+    prefs: cleanText(row.prefs || "", 1000),
     sent,
   };
   let payload = JSON.stringify(body);
@@ -387,7 +392,8 @@ async function fetchBundle(): Promise<KeptBundle> {
   // The sent file holds the full lists; older lists inside each signup record are merged in until every person has
   // been written to the file at least once.
   for (const person of people) {
-    const filed = sentFile?.get(person.email.toLowerCase()) ?? [];
+    const filed = sentFile?.sent.get(person.email.toLowerCase()) ?? [];
+    person.lastAlertAt = sentFile?.last.get(person.email.toLowerCase()) ?? null;
     if (filed.length > 0) person.sent = [...new Set([...(person.sent ?? []), ...filed])];
   }
   return { subscribers: people, mail, reviewed, sentComplete: subscribers.ok && sentFile !== null };
@@ -407,16 +413,24 @@ function cleanSentKeys(value: unknown) {
   return value.filter((item): item is string => typeof item === "string" && item.indexOf("\t") > 0);
 }
 
-/** Every person's sent roles by lower-case email. Empty when no file exists yet; null when it cannot be read. */
-async function readSentFile(): Promise<Map<string, string[]> | null> {
+type SentFile = { sent: Map<string, string[]>; last: Map<string, string> };
+
+/**
+ * Every person's sent roles, and when their last alert went out, by lower-case email. Empty when no file exists yet;
+ * null when it cannot be read.
+ */
+async function readSentFile(): Promise<SentFile | null> {
   const file = await readStoredFile(SENT_FILE);
   if (file.state === "failed") return null;
-  const map = new Map<string, string[]>();
-  if (file.state === "missing") return map;
+  const kept: SentFile = { sent: new Map(), last: new Map() };
+  if (file.state === "missing") return kept;
   try {
-    const sent = (JSON.parse(file.bytes.toString("utf8")) as { sent?: Record<string, unknown> }).sent ?? {};
-    for (const [email, keys] of Object.entries(sent)) map.set(email.toLowerCase(), cleanSentKeys(keys));
-    return map;
+    const parsed = JSON.parse(file.bytes.toString("utf8")) as { sent?: Record<string, unknown>; last?: Record<string, unknown> };
+    for (const [email, keys] of Object.entries(parsed.sent ?? {})) kept.sent.set(email.toLowerCase(), cleanSentKeys(keys));
+    for (const [email, at] of Object.entries(parsed.last ?? {})) {
+      if (typeof at === "string" && !Number.isNaN(Date.parse(at))) kept.last.set(email.toLowerCase(), at);
+    }
+    return kept;
   } catch {
     // Saving over a damaged file would lose every list, so treat it as out of reach.
     return null;
@@ -425,9 +439,10 @@ async function readSentFile(): Promise<Map<string, string[]> | null> {
 
 /**
  * Adds roles to the list of what this person was sent. The file is read again right before each write and merged, so
- * another server's additions are kept. False when the list could not be saved after a few tries.
+ * another server's additions are kept. Pass `at` when an alert has just gone out. False when the list could not be
+ * saved after a few tries.
  */
-export async function rememberSent(email: string, keys: string[]) {
+export async function rememberSent(email: string, keys: string[], at?: string) {
   if (!hookReady() || !email) return false;
   const additions = cleanSentKeys(keys);
   if (additions.length === 0) return true;
@@ -436,8 +451,12 @@ export async function rememberSent(email: string, keys: string[]) {
     if (attempt > 0) await new Promise((resolve) => setTimeout(resolve, 2_000 * attempt));
     const current = await readSentFile();
     if (!current) continue;
-    current.set(person, [...new Set([...(current.get(person) ?? []), ...additions])]);
-    const bytes = Buffer.from(JSON.stringify({ sent: Object.fromEntries(current) }), "utf8");
+    current.sent.set(person, [...new Set([...(current.sent.get(person) ?? []), ...additions])]);
+    if (at) current.last.set(person, at);
+    const bytes = Buffer.from(
+      JSON.stringify({ sent: Object.fromEntries(current.sent), last: Object.fromEntries(current.last) }),
+      "utf8",
+    );
     if (await storeFile(SENT_FILE, "alert-sent.json", "application/json", bytes)) {
       invalidateStudyRecords();
       return true;
@@ -450,8 +469,8 @@ export async function rememberSent(email: string, keys: string[]) {
 function applyBundle(bundle: KeptBundle) {
   const db = sqlite();
   const upsertPerson = db.prepare(
-    `INSERT INTO subscribers (name, email, studies, cv_text, consent_at, created_at, updated_at, unsubscribed_at, unsubscribe_reason)
-     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
+    `INSERT INTO subscribers (name, email, studies, cv_text, consent_at, created_at, updated_at, unsubscribed_at, unsubscribe_reason, prefs)
+     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
      ON CONFLICT(email) DO UPDATE SET
        name = excluded.name,
        studies = excluded.studies,
@@ -459,8 +478,12 @@ function applyBundle(bundle: KeptBundle) {
        consent_at = excluded.consent_at,
        updated_at = excluded.updated_at,
        unsubscribed_at = excluded.unsubscribed_at,
-       unsubscribe_reason = excluded.unsubscribe_reason
+       unsubscribe_reason = excluded.unsubscribe_reason,
+       prefs = excluded.prefs
      WHERE excluded.updated_at >= subscribers.updated_at`,
+  );
+  const markAlerted = db.prepare(
+    "UPDATE subscribers SET last_alert_at = ? WHERE email = ? AND COALESCE(last_alert_at, '') < ?",
   );
   const findPerson = db.prepare("SELECT id FROM subscribers WHERE email = ?");
   const findJob = db.prepare("SELECT id FROM jobs WHERE source_id = ? AND external_id = ?");
@@ -486,7 +509,9 @@ function applyBundle(bundle: KeptBundle) {
         person.updatedAt || person.createdAt,
         person.unsubscribedAt || null,
         person.unsubscribedAt ? cleanText(person.unsubscribeReason || "", 500) : "",
+        cleanText(person.prefs || "", 1000),
       );
+      if (person.lastAlertAt) markAlerted.run(person.lastAlertAt, person.email, person.lastAlertAt);
       const stored = findPerson.get(person.email) as { id: number } | undefined;
       for (const key of person.sent ?? []) {
         const splitAt = key.indexOf("\t");

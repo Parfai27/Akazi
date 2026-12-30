@@ -1,137 +1,159 @@
 "use client";
 
+import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { useActionState, useEffect, useRef, useState } from "react";
+import { AlertPreview, FIELD, FitStep, FrequencyStep, Step, WorkStep, sendKeepingAnswers, useAlertChoices } from "@/components/alert-choices";
 import { AlertCircleIcon, BellIcon, CheckIcon } from "@/components/icons";
 import { subscribe, type AlertState } from "@/app/alerts/actions";
+import { defaultPrefs } from "@/lib/alert-prefs";
 
 const initial: AlertState = {};
 
 export function AlertForm() {
   const [state, action, pending] = useActionState(subscribe, initial);
-  const [name, setName] = useState("");
-  const [email, setEmail] = useState("");
   const params = useSearchParams();
   // A job page can link here with the kind of work already filled in.
-  const [studies, setStudies] = useState(() => params.get("studies")?.slice(0, 120) ?? "");
+  const choices = useAlertChoices(params.get("studies")?.slice(0, 120) ?? "", { ...defaultPrefs(), places: ["rwanda"] });
+  const [name, setName] = useState("");
+  const [email, setEmail] = useState("");
   const [cv, setCv] = useState("");
   const [consent, setConsent] = useState(false);
   const errorRef = useRef<HTMLParagraphElement>(null);
-  const doneRef = useRef<HTMLParagraphElement>(null);
+  const doneRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
     if (state.error) errorRef.current?.focus();
     else if (state.ok) doneRef.current?.focus();
   }, [state]);
 
-  if (state.ok) {
-    const matched = state.matched ?? 0;
-    let detail = "We'll email you when a new role matches your studies or CV.";
-    if (matched > 0 && state.mailReady && (state.sent ?? 0) > 0) {
-      detail = `We emailed you ${matched} current match${matched === 1 ? "" : "es"}. New matches will follow the same way.`;
-    } else if (matched > 0 && !state.mailReady) {
-      detail = `We found ${matched} current match${matched === 1 ? "" : "es"}. Email is not set up on this server yet, so the note is saved and will send once mail is configured.`;
-    } else if (matched > 0 && (state.sent ?? 0) === 0) {
-      detail = `We found ${matched} match${matched === 1 ? "" : "es"}. The email did not go out this time, so try again in a moment.`;
-    }
-    return (
-      <p
-        ref={doneRef}
-        tabIndex={-1}
-        role="status"
-        className="flex items-start gap-3 rounded-2xl border border-forest/30 bg-card px-5 py-6 text-base leading-7 outline-none"
-      >
-        <CheckIcon className="mt-1 size-5 shrink-0 text-forest" />
-        <span>You are signed up. {detail}</span>
-      </p>
-    );
-  }
+  if (state.ok) return <SignedUp ref={doneRef} state={state} email={email} weekly={choices.frequency === "weekly"} />;
 
   return (
-    <form action={action} className="grid gap-4">
-      <label className="block text-sm">
-        <span className="mb-1 block text-muted">Name</span>
-        <input
-          name="name"
-          required
-          autoComplete="name"
-          value={name}
-          onChange={(event) => setName(event.target.value)}
-          className="min-h-11 w-full rounded-xl border border-line bg-card px-3 text-base outline-none focus-visible:border-forest focus-visible:ring-3 focus-visible:ring-forest/25"
-        />
-      </label>
-      <label className="block text-sm">
-        <span className="mb-1 block text-muted">Email</span>
-        <input
-          name="email"
-          type="email"
-          inputMode="email"
-          spellCheck={false}
-          required
-          autoComplete="email"
-          value={email}
-          onChange={(event) => setEmail(event.target.value)}
-          className="min-h-11 w-full rounded-xl border border-line bg-card px-3 text-base outline-none focus-visible:border-forest focus-visible:ring-3 focus-visible:ring-forest/25"
-        />
-      </label>
-      <label className="block text-sm">
-        <span className="mb-1 block text-muted">What you studied</span>
-        <input
-          name="studies"
-          autoComplete="off"
-          value={studies}
-          onChange={(event) => setStudies(event.target.value)}
-          placeholder="e.g. Accounting, nursing, software engineering…"
-          className="min-h-11 w-full rounded-xl border border-line bg-card px-3 text-base outline-none focus-visible:border-forest focus-visible:ring-3 focus-visible:ring-forest/25"
-        />
-      </label>
-      <label className="block text-sm">
-        <span className="mb-1 block text-muted">CV</span>
-        <textarea
-          name="cv"
-          rows={6}
-          value={cv}
-          onChange={(event) => setCv(event.target.value)}
-          placeholder="Paste your CV or a short summary of your experience…"
-          className="w-full rounded-xl border border-line bg-card px-3 py-2 text-base leading-6 outline-none focus-visible:border-forest focus-visible:ring-3 focus-visible:ring-forest/25"
-        />
-      </label>
-      <label className="block text-sm">
-        <span className="mb-1 block text-muted">Or upload a PDF or text CV</span>
-        <input
-          name="cvFile"
-          type="file"
-          accept=".pdf,.txt,application/pdf,text/plain"
-          className="block w-full text-sm file:mr-3 file:min-h-11 file:rounded-xl file:border-0 file:bg-chip file:px-4 file:text-sm file:text-ink"
-        />
-      </label>
-      <label className="flex items-start gap-3 text-sm leading-6">
-        <input
-          name="consent"
-          type="checkbox"
-          required
-          checked={consent}
-          onChange={(event) => setConsent(event.target.checked)}
-          className="mt-1 size-5 shrink-0 accent-forest"
-        />
-        <span>I agree to be emailed when Akazi finds a role that matches my studies or CV.</span>
-      </label>
-      <div aria-live="polite">
-        {state.error ? (
-          <p ref={errorRef} tabIndex={-1} className="flex items-start gap-2 text-sm text-clay-deep outline-none">
-            <AlertCircleIcon className="mt-0.5 size-4 shrink-0" />
-            {state.error}
-          </p>
-        ) : null}
+    <div className="grid items-start gap-6 lg:grid-cols-[minmax(0,1fr)_22rem]">
+      <form action={action} onSubmit={sendKeepingAnswers(action)} className="grid gap-7 rounded-[1.75rem] border border-line bg-card p-5 sm:p-8">
+        <WorkStep choices={choices} />
+        <FitStep choices={choices} />
+        <FrequencyStep choices={choices} />
+        <Step title="Where should we send them?">
+          <div className="grid gap-4 sm:grid-cols-2">
+            <label className="block">
+              <span className="mb-1.5 block text-sm font-semibold">Name</span>
+              <input name="name" required maxLength={80} autoComplete="name" value={name} onChange={(event) => setName(event.target.value)} className={FIELD} />
+            </label>
+            <label className="block">
+              <span className="mb-1.5 block text-sm font-semibold">Email</span>
+              <input
+                name="email"
+                type="email"
+                inputMode="email"
+                spellCheck={false}
+                required
+                autoComplete="email"
+                value={email}
+                onChange={(event) => setEmail(event.target.value)}
+                className={FIELD}
+              />
+            </label>
+          </div>
+          <details className="group mt-5 rounded-xl border border-line px-4">
+            <summary className="flex min-h-12 cursor-pointer items-center text-sm font-semibold text-forest">Add your CV (optional)</summary>
+            <div className="grid gap-4 pb-4">
+              <p className="text-sm leading-6 text-muted">
+                We use it only if your studies and choices above do not say what work you want. Only Akazi staff can see it.
+              </p>
+              <label className="block text-sm">
+                <span className="mb-1.5 block font-semibold">Upload a PDF or text file, up to 2 MB</span>
+                <input
+                  name="cvFile"
+                  type="file"
+                  accept=".pdf,.txt,application/pdf,text/plain"
+                  className="block w-full text-sm file:mr-3 file:min-h-11 file:rounded-xl file:border-0 file:bg-chip file:px-4 file:text-sm file:font-semibold file:text-ink"
+                />
+              </label>
+              <label className="block text-sm">
+                <span className="mb-1.5 block font-semibold">Or paste it</span>
+                <textarea
+                  name="cv"
+                  rows={4}
+                  value={cv}
+                  onChange={(event) => setCv(event.target.value)}
+                  className={`${FIELD} py-3 leading-6`}
+                />
+              </label>
+            </div>
+          </details>
+        </Step>
+        <div className="grid gap-4 border-t border-line pt-7">
+          <label className="flex cursor-pointer items-start gap-3 text-sm leading-6">
+            <input
+              name="consent"
+              type="checkbox"
+              required
+              checked={consent}
+              onChange={(event) => setConsent(event.target.checked)}
+              className="mt-0.5 size-5 shrink-0 accent-forest"
+            />
+            <span>Email me roles that fit these choices. I can change or stop this from any email.</span>
+          </label>
+          <div aria-live="polite">
+            {state.error ? (
+              <p ref={errorRef} tabIndex={-1} className="flex items-start gap-2 text-sm text-clay-deep outline-none">
+                <AlertCircleIcon className="mt-0.5 size-4 shrink-0" />
+                {state.error}
+              </p>
+            ) : null}
+          </div>
+          <button
+            type="submit"
+            disabled={pending}
+            className="inline-flex min-h-13 items-center justify-center gap-2 rounded-full bg-[#f5b942] px-6 text-base font-extrabold text-ink transition-colors hover:bg-[#f0aa22] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-forest disabled:opacity-60 sm:justify-self-start"
+          >
+            <BellIcon />
+            {pending ? "Setting up your alerts…" : "Start my alerts"}
+          </button>
+        </div>
+      </form>
+      <div className="lg:sticky lg:top-24">
+        <AlertPreview choices={choices} />
       </div>
-      <button
-        type="submit"
-        disabled={pending}
-        className="inline-flex min-h-11 items-center justify-center gap-2 rounded-xl bg-forest px-4 text-sm font-medium text-card hover:bg-forest-deep disabled:opacity-60"
+    </div>
+  );
+}
+
+function SignedUp({ ref, state, email, weekly }: { ref: React.Ref<HTMLDivElement>; state: AlertState; email: string; weekly: boolean }) {
+  const matched = state.matched ?? 0;
+  const sent = matched > 0 && (state.sent ?? 0) > 0;
+  return (
+    <div
+      ref={ref}
+      tabIndex={-1}
+      role="status"
+      className="mx-auto max-w-xl rounded-[1.75rem] border border-line bg-card p-6 outline-none sm:p-8"
+    >
+      <span className="inline-flex size-12 items-center justify-center rounded-full bg-forest text-card">
+        <CheckIcon className="size-6" />
+      </span>
+      <h2 className="mt-4 text-2xl font-extrabold tracking-tight">Your alerts are on</h2>
+      <p className="mt-2 text-base leading-7">
+        {sent
+          ? `We sent ${matched === 1 ? "the role that fits" : `the best of ${matched} roles that fit`} you today to `
+          : matched > 0
+            ? `We found ${matched} ${matched === 1 ? "role" : "roles"} for you, but the first email did not go out. We will try again soon at `
+            : "Nothing fits you today. We will email you when a role does, at "}
+        <span className="font-semibold break-all">{email}</span>.
+      </p>
+      <ul className="mt-5 grid gap-2 text-sm leading-6 text-muted">
+        <li>{weekly ? "After that, you get one email a week." : "After that, you get at most one email a day."}</li>
+        <li>If you cannot find it, look in Spam or Promotions and move it to your inbox.</li>
+        <li>Every email has links to change what you get or stop.</li>
+      </ul>
+      <Link
+        href="/"
+        className="mt-6 inline-flex min-h-12 items-center rounded-full bg-forest px-6 text-sm font-extrabold text-card hover:bg-forest-deep"
       >
-        <BellIcon />
-        {pending ? "Saving…" : "Email me matching roles"}
-      </button>
-    </form>
+        See all openings
+      </Link>
+    </div>
   );
 }

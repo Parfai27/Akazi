@@ -2,6 +2,7 @@ import { createHmac, timingSafeEqual } from "node:crypto";
 import { eq, sql } from "drizzle-orm";
 import { db } from "@/db";
 import { subscribers } from "@/db/schema";
+import { readPrefs, type AlertPrefs } from "@/lib/alert-prefs";
 import { rememberSubscriber, restoreStudyRecords } from "@/lib/record-log";
 
 /**
@@ -19,9 +20,18 @@ function signature(email: string, secret: string) {
   return createHmac("sha256", secret).update(`akazi-unsubscribe-v1\n${email.trim().toLowerCase()}`).digest("base64url").slice(0, 32);
 }
 
-export function unsubscribeLink(siteUrl: string, email: string) {
+function signedQuery(email: string) {
   const who = Buffer.from(email.trim().toLowerCase(), "utf8").toString("base64url");
-  return `${siteUrl}/alerts/unsubscribe?e=${who}&t=${signature(email, secrets()[0] ?? "")}`;
+  return `e=${who}&t=${signature(email, secrets()[0] ?? "")}`;
+}
+
+export function unsubscribeLink(siteUrl: string, email: string) {
+  return `${siteUrl}/alerts/unsubscribe?${signedQuery(email)}`;
+}
+
+/** Opens the page where a person changes what they get. It only travels in emails to them, like the unsubscribe link. */
+export function manageLink(siteUrl: string, email: string) {
+  return `${siteUrl}/alerts/manage?${signedQuery(email)}`;
 }
 
 /** The email address a link was made for, or null when the link is incomplete or was not signed by this site. */
@@ -47,15 +57,53 @@ export const UNSUBSCRIBE_REASONS = [
   "I didn't sign up for these emails",
 ] as const;
 
-/** Stops alerts to this person and keeps the change where it survives deploys. False when it could not be saved. */
-export async function unsubscribe(email: string, reason: string) {
+/** The signup behind an email address, or undefined when staff have removed it. */
+export async function findSubscriber(email: string) {
   // A server that just started may not have the kept signups yet.
   await restoreStudyRecords();
-  const person = db
+  return db
     .select()
     .from(subscribers)
     .where(sql`lower(${subscribers.email}) = ${email.trim().toLowerCase()}`)
     .get();
+}
+
+/**
+ * Saves what a person asked their alerts to be, where it survives deploys. `resume` also turns alerts back on for
+ * someone who had unsubscribed. False when it could not be saved.
+ */
+export async function savePreferences(email: string, prefs: AlertPrefs, options: { studies?: string; resume?: boolean } = {}) {
+  const person = await findSubscriber(email);
+  if (!person) return false;
+  const now = new Date().toISOString();
+  const change = {
+    prefs: JSON.stringify(prefs),
+    updatedAt: now,
+    ...(options.studies === undefined ? {} : { studies: options.studies }),
+    ...(options.resume ? { unsubscribedAt: null, unsubscribeReason: "", consentAt: now } : {}),
+  };
+  db.update(subscribers).set(change).where(eq(subscribers.id, person.id)).run();
+  return rememberSubscriber({ ...person, ...change });
+}
+
+export const PAUSE_DAYS = 90;
+
+/** What someone about to unsubscribe can choose instead. */
+export async function softenAlerts(email: string, choice: "weekly" | "pause") {
+  const person = await findSubscriber(email);
+  if (!person) return false;
+  const prefs = readPrefs(person.prefs);
+  return savePreferences(
+    email,
+    choice === "weekly"
+      ? { ...prefs, frequency: "weekly" }
+      : { ...prefs, pausedUntil: new Date(Date.now() + PAUSE_DAYS * 86_400_000).toISOString() },
+  );
+}
+
+/** Stops alerts to this person and keeps the change where it survives deploys. False when it could not be saved. */
+export async function unsubscribe(email: string, reason: string) {
+  const person = await findSubscriber(email);
   // Someone already removed by staff has nothing left to stop.
   if (!person) return true;
   const now = new Date().toISOString();

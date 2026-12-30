@@ -72,6 +72,10 @@ export const subscribers = sqliteTable("subscribers", {
   unsubscribedAt: text("unsubscribed_at"),
   /** What the person picked or wrote on the unsubscribe page. */
   unsubscribeReason: text("unsubscribe_reason").notNull().default(""),
+  /** What they asked their alerts to be, as JSON; see alert-prefs.ts. Empty for people who signed up before it. */
+  prefs: text("prefs").notNull().default(""),
+  /** When their last alert email went out, so nobody gets more than they asked for. */
+  lastAlertAt: text("last_alert_at"),
 });
 
 export const notifications = sqliteTable(

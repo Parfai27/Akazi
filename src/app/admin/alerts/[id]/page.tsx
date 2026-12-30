@@ -3,6 +3,7 @@ import { notFound, redirect } from "next/navigation";
 import { ChevronIcon, DownloadIcon, FileIcon, MailIcon } from "@/components/console/icons";
 import { Avatar, Card, CardHeader, EmptyState, StatusPill, buttonPrimary, buttonQuiet } from "@/components/console/ui";
 import { isAdmin } from "@/lib/admin-auth";
+import { describePrefs, readPrefs, wantedKinds } from "@/lib/alert-prefs";
 import { getSignup } from "@/lib/staff-directory";
 import { formatPosted } from "@/lib/url";
 
@@ -18,6 +19,7 @@ export default async function SignupCvPage({ params }: { params: Promise<{ id: s
   const { id } = await params;
   const person = await getSignup(Number(id));
   if (!person) notFound();
+  const prefs = readPrefs(person.prefs);
   const hasCv = person.hasFile || Boolean(person.cvText);
   const isPdf = person.hasFile && (person.cvType === "application/pdf" || person.cvName.toLowerCase().endsWith(".pdf"));
 
@@ -72,6 +74,10 @@ export default async function SignupCvPage({ params }: { params: Promise<{ id: s
                 <StatusPill tone="gray">None</StatusPill>
               )}
             </dd>
+          </div>
+          <div className="sm:col-span-3">
+            <dt className="text-xs font-semibold tracking-[0.08em] text-sage-500 uppercase">Alerts they get</dt>
+            <dd className="mt-1 font-medium text-ink">{describePrefs(prefs, wantedKinds(prefs, person.studies, person.cvText))}</dd>
           </div>
         </dl>
       </Card>
