@@ -9,6 +9,8 @@ export type StudyField = {
   names: RegExp;
   /** A short name that only counts in capitals. */
   exact?: RegExp;
+  /** How an advert must name it, when `names` alone is an everyday word. The first group is the field itself. */
+  advert?: RegExp;
   /** Job titles that name the profession itself. Left out where no title belongs to one field only. */
   titles?: RegExp;
 };
@@ -27,7 +29,7 @@ const FIELDS: StudyField[] = [
   { label: "Construction", names: /\b(construction (management|engineering|technology)|building (construction|technology|engineering))\b/i, titles: /\bconstruction (engineers?|managers?|supervisors?)\b/i },
   { label: "Water Engineering", names: /\b(water (and \w+ |resources? )?engineering|hydraulic engineering|water resources? management|hydrology)\b/i, titles: /\b(water (engineers?|treatment (engineers?|operators?|technicians?))|hydrologists?|hydraulic engineers?)\b/i },
   { label: "Quantity Surveying", names: /\bquantity survey(ing|or)\b/i, titles: /\bquantity surveyors?\b/i },
-  { label: "Architecture", names: /\b(architecture|architectural (design|engineering|technology))\b(?! manager)/i, titles: /\barchitects?\b(?<!(solutions?|software|cloud|data|enterprise|systems?|security|technical) architects?)/i },
+  { label: "Architecture", names: /\b((?<!(?:software|systems?|cloud|data|solutions?|technical|information|enterprise|security|network|platform) )architecture|architectural (design|engineering|technology))\b(?! manager)/i, titles: /\barchitects?\b(?<!(solutions?|software|cloud|data|enterprise|systems?|security|technical) architects?)/i },
   { label: "Surveying and Geography", names: /\b(land survey(ing)?|survey(ing)? (and|engineering)|geomatics?|geograph(y|ic information systems?)|gis|urban planning|land (administration|management))\b/i, titles: /\b(land surveyors?|surveyors?|gis (officers?|specialists?|analysts?)|urban planners?)\b(?<!quantity surveyors?)/i },
   { label: "Mechanical Engineering", names: /\b(mechanical (and \w+ )?engineering|mechatronics?( engineering)?|automotive (engineering|technology|mechanics)|electro-?mechanical( engineering)?|automobile (engineering|technology))\b/i, titles: /\b(mechanical (engineers?|technicians?)|mechatronics?|auto(motive)? (mechanics?|technicians?|electricians?)|mechanics?)\b/i },
   { label: "Electrical Engineering", names: /\b(electrical|electronics?|electro-?mechanical|electromechanics|electricity)( (and|&) \w+)?( engineering| technology)?\b(?! (equipment|appliances|signature|mail|payment|money))/i, titles: /\b(electrical (engineers?|technicians?)|electricians?|electronics? (engineers?|technicians?)|scada)\b/i },
@@ -39,10 +41,10 @@ const FIELDS: StudyField[] = [
   { label: "Accounting", names: /\b(accounting|accountancy|acca|cpa|certified public accountant)\b/i, titles: /\b(accountants?|accounting (officers?|managers?|assistants?)|accounts (payable|receivables?|officers?|assistants?)|bookkeepers?|(?<!it )auditors?)\b/i },
   { label: "Finance and Banking", names: /\b(finance|banking|financial (management|engineering))\b/i, titles: /\b(financ(e|ial) (officers?|managers?|analysts?|associates?|assistants?|controllers?|directors?|specialists?)|treasury|tellers?|credit (officers?|analysts?)|loan officers?|(?<!it )auditors?)\b/i },
   { label: "Economics", names: /\b(economics|econometrics|applied economics)\b/i, titles: /\beconomists?\b/i },
-  { label: "Business Administration", names: /\b(business (administration|management|studies)|bba|mba|entrepreneurship)\b(?! (programmes?|programs?|students?|\(emba))/i },
+  { label: "Business Administration", names: /\b(business (administration|management|studies)|bba|mba|entrepreneurship)\b(?! (programmes?|programs?|students?|fairs?|\(emba))/i },
   { label: "Marketing", names: /\b(marketing|sales management)\b/i, titles: /\b(marketing (officers?|managers?|assistants?|specialists?|associates?|executives?|directors?|coordinators?)|brand managers?|digital marketers?)\b/i },
   { label: "Human Resources", names: /\b(human resources?( management)?|hrm|labou?r (relations|studies))\b/i, titles: /\b(human resources?|hr) (officers?|managers?|assistants?|specialists?|business partners?|associates?|directors?|generalists?|interns?)\b/i },
-  { label: "Law", names: /\b(law|laws|llb|llm|legal studies)\b(?! enforcement)/i, titles: /\b(legal (officers?|advis[eo]rs?|counsel|assistants?|managers?|associates?|specialists?)|lawyers?|attorneys?|general counsel|paralegals?)\b/i },
+  { label: "Law", names: /\b(law|laws|llb|ll\.b|ll\.m|legal studies)\b(?! (enforcement|firms?))/i, titles: /\b(legal (officers?|advis[eo]rs?|counsel|assistants?|managers?|associates?|specialists?)|lawyers?|attorneys?|general counsel|paralegals?)\b/i },
   { label: "Nursing and Midwifery", names: /\b(nursing|midwifery|midwives|registered nurse|general nurse)\b/i, titles: /\b(nurses?|midwi(fe|ves))\b/i },
   { label: "Medicine", names: /\b(medicine|medical doctor|mbbs|mbchb|general practitioner|surgery)\b(?<!veterinary medicine)/i, titles: /\b(medical (doctors?|officers?)|doctors?|physicians?|general practitioners?|surgeons?)\b/i },
   { label: "Clinical Medicine", names: /\b(clinical (medicine|officer)|community health)\b/i, titles: /\bclinical officers?\b/i },
@@ -56,12 +58,12 @@ const FIELDS: StudyField[] = [
   { label: "Veterinary and Animal Science", names: /\b(veterinary( medicine| sciences?)?|animal (sciences?|production|health|husbandry)|livestock)\b/i, titles: /\b(veterinar(y|ians?)|animal health|livestock (officers?|specialists?))\b/i },
   { label: "Food Science", names: /\bfood (sciences?|technology|processing)\b/i, titles: /\bfood (technologists?|scientists?|safety officers?)\b/i },
   { label: "Environment and Forestry", names: /\b(environmental (sciences?|management|studies|engineering)|forestry|climate (change|science)|natural resources?( management)?|conservation biology|ecology)\b/i, titles: /\b(environmental (officers?|specialists?|managers?)|foresters?|forestry (officers?|technicians?)|climate (officers?|specialists?))\b/i },
-  { label: "Education", names: /\b(education|pedagogy|teaching|tvet)\b(?!\s*[:&-])(?<!(higher|continuing|physical|formal|secondary|relevant|your|university|minimum) education)(?! (level|and\/or experience|required|requirements?|background))/i, titles: /\b(teachers?|school (principals?|leaders?)|head ?teachers?)\b/i },
+  { label: "Education", names: /\b(education|pedagogy|teaching|tvet)\b(?!\s*[:&-])(?<!(higher|continuing|physical|formal|secondary|relevant|your|university|minimum) education)(?! (level|and\/or experience|required|requirements?|background))/i, advert: /\b(?:degrees?|bachelor\S*|master\S*|diploma|certificate|a[0-2]|ph\.?d|background|qualifications?)\b[^.;\n]{0,160}?\b(?:in|of)\b[^.;\n]{0,160}?\b((?<!(?:higher|of) )education|pedagogy|teaching|tvet)\b(?! (?:and (?:training|practical|experience)|or experience|level|sector|systems?|institutions?|programmes?|programs?|certificates?))/i, titles: /\b(teachers?|school (principals?|leaders?)|head ?teachers?)\b/i },
   { label: "Communication and Journalism", names: /\b(communications?( studies)?|journalism|mass media|media studies|public relations)\b(?<!(information and|strong|excellent|good|effective|written|verbal|oral) communications?)(?! (skills?|technolog(y|ies)|abilit(y|ies)))/i, titles: /\b(communications? (officers?|managers?|specialists?|assistants?|associates?|interns?|coordinators?)|journalists?|reporters?|public relations|editors?)\b/i },
   { label: "Sociology and Social Work", names: /\b(sociology|social (work|sciences?|studies|protection)|anthropology)\b/i, titles: /\bsocial workers?\b/i },
   { label: "Development Studies", names: /\b(development studies|international development|community development|humanitarian (studies|action))\b/i },
   { label: "Psychology", names: /\b((clinical |organi[sz]ational |counsel+ing )?psychology|mental health|counsel+ing)\b/i, titles: /\b(psychologists?|counsel+ors?)\b/i },
-  { label: "Political Science and International Relations", names: /\b(political sciences?|international (relations|affairs)|diplomacy|governance)\b/i },
+  { label: "Political Science and International Relations", names: /\b(political sciences?|international (relations|affairs)|diplomacy)\b/i },
   { label: "Public Administration", names: /\b(public (administration|management|policy)|administrative sciences?)\b/i },
   { label: "Procurement and Logistics", names: /\b(procurement|logistics|supply chain|purchasing|transport management)\b/i, titles: /\b(procurement|logistics|supply chain|warehouse) (officers?|managers?|assistants?|specialists?|coordinators?|associates?)\b/i },
   { label: "Project Management", names: /\bproject management\b/i, titles: /\bproject (managers?|officers?|coordinators?)\b/i },
@@ -97,7 +99,7 @@ function isNamed(field: StudyField, text: string) {
 }
 
 const DEGREE =
-  "(?:degrees?|bachelor\\S{0,2}|master\\S{0,2}|licen[cs]e|b\\.?\\s?sc|m\\.?\\s?sc|b\\.?a|bba|mba|ll\\.?b|ll\\.?m|ph\\.?d|doctorate|diploma|a[0-2]|graduated?|graduates? (?:in|of)|majored?|major in|studied|qualified in|qualifications? in|(?:academic|educational) (?:background|qualifications?)|background in|certificate in|field of study|fields? of)";
+  "(?:degrees?|bachelor\\S{0,2}|master\\S{0,2}|licen[cs]e in|b\\.?\\s?sc|m\\.?\\s?sc|b\\.?a|bba|mba|ll\\.?b|ll\\.m|ph\\.?d|doctorate|diploma|a[0-2]|graduated?|graduates? (?:in|of)|majored?|major in|studied|qualified in|qualifications? in|(?:academic|educational) (?:background|qualifications?)|background in|certificate in|field of study)";
 const DEGREE_LINE = new RegExp(`(?:^|[^a-z0-9])${DEGREE}(?:$|[^a-z0-9])`, "i");
 
 /**
@@ -110,7 +112,9 @@ export function requirementsIn(description: string): string {
   const kept: string[] = [];
   lines.forEach((line, index) => {
     // An employer describing its own courses is not a requirement.
-    if (/\b(we offer|our (degree|programmes?|programs?|students|graduates|curriculum)|offers? (degrees?|programmes?|courses?))\b/i.test(line)) return;
+    if (/\b(we offer|our (degree|programmes?|programs?|students|graduates|curriculum)|offers? (degrees?|programmes?|courses?)|degree (programmes?|programs?|courses?))\b/i.test(line)) return;
+    // Papers to send with an application, such as "copies of education certificates and degrees", name no field.
+    if (/\b(photo)?cop(y|ies) of\b|\b(attach|submit|upload|enclose)/i.test(line)) return;
     if (DEGREE_LINE.test(line)) kept.push(line.slice(0, 600));
     else if (index > 0 && lines[index - 1].endsWith(":") && DEGREE_LINE.test(lines[index - 1])) kept.push(line.slice(0, 300));
   });
@@ -153,7 +157,9 @@ export function studyFit(job: { title: string; requirements: string }, studied: 
   for (const field of studied.fields) if (field.titles?.test(job.title)) return { by: "title", label: field.label };
   for (const field of studied.fields) {
     // The employer's own words, so the email never claims more than the advert says.
-    const asked = field.names.exec(job.requirements)?.[0] ?? field.exact?.exec(job.requirements)?.[0];
+    const asked = field.advert
+      ? field.advert.exec(job.requirements)?.[1]
+      : (field.names.exec(job.requirements)?.[0] ?? field.exact?.exec(job.requirements)?.[0]);
     if (asked) return { by: "advert", label: asked.replace(/\s+/g, " ").replace(/^[a-z]/, (letter) => letter.toUpperCase()) };
   }
   for (const words of studied.words) {

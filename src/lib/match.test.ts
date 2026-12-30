@@ -36,6 +36,16 @@ test("says what the advert asks for", () => {
   assert.equal(matcherFor(person("Software Engineering"))(role("Analyst", "Degree in computer science"))?.asksFor, "Computer science");
 });
 
+test("is not fooled by words that only look like a degree", () => {
+  assert.ok(!fits(person("Law"), "Software Engineer", "Build LLM-powered features into everyday workflows"));
+  assert.ok(fits(person("Law"), "Compliance Associate", "LLB required;"));
+  assert.ok(!fits(person("Architecture"), "Engineering Manager", "A degree and a feel for sound software architecture"));
+  assert.ok(!fits(person("Finance"), "Assistant", "10 years of experience, particularly in the fields of design, financial management and procurement"));
+  assert.ok(!fits(person("Procurement"), "IT Associate", "Support equipment procurement, licence renewals and inventory planning."));
+  assert.ok(!fits(person("Business Administration"), "Admissions Manager", "Represent the university at postgraduate and MBA fairs"));
+  assert.ok(!fits(person("Education"), "Grants Manager", "Degree in a relevant field, or equivalent combination of education and practical experience."));
+});
+
 test("reads a list of degrees under a heading line, and ignores an employer's own courses", () => {
   assert.ok(fits(person("Nursing"), "Research Assistant", "Bachelor's degree in one of:\nNursing, Midwifery"));
   assert.ok(!fits(person("Software Engineering"), "Registrar", "We offer a bachelor's degree in Software Engineering."));
@@ -49,6 +59,9 @@ test("keeps close-sounding fields apart", () => {
   assert.ok(!fits(person("Accounting"), "IT Auditor"));
   assert.ok(fits(person("Accounting"), "Internal Auditor"));
   assert.ok(!fits(person("Education"), "Clerk", "Education: High school diploma or G.E.D."));
+  assert.ok(!fits(person("Education"), "Fleet Officer", "Copies of education and training certificates, diplomas and degrees."));
+  assert.ok(!fits(person("Education"), "Analyst", "Bachelor's degree or equivalent education"));
+  assert.ok(fits(person("Education"), "Facilitator", "A bachelor's degree in Social Sciences, Education, or a related field"));
 });
 
 test("treats one field under different names as the same field", () => {
