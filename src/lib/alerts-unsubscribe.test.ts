@@ -8,6 +8,8 @@ import { after, before, describe, it } from "node:test";
 const sentMail: { to: string; html: string; text: string }[] = [];
 const records = new Map<string, Map<string, string>>();
 const files = new Map<string, string>();
+let storeFails = false;
+let mailRefuses = false;
 
 function reply(text: string) {
   return new Response(text, { status: 200 });
@@ -29,6 +31,7 @@ before(async () => {
   globalThis.fetch = (async (_url: string, init?: RequestInit) => {
     const body = JSON.parse(String(init?.body)) as Record<string, string>;
     if (body.to) {
+      if (mailRefuses) return reply("error: quota");
       sentMail.push({ to: body.to, html: body.html, text: body.text });
       return reply("ok");
     }
@@ -49,6 +52,7 @@ before(async () => {
       return reply(data === undefined ? "no" : `ok\nstored\nname\nmime\n${data}`);
     }
     if (body.kind === "cv") {
+      if (storeFails) return reply("no");
       files.set(body.email, body.data);
       return reply("ok stored");
     }
@@ -65,11 +69,14 @@ after(() => {
   (globalThis as { sqlite?: { close(): void } }).sqlite?.close();
   globalThis.fetch = realFetch;
   process.chdir(realCwd);
-  // Windows can hold on to the closed database for a moment.
-  fs.rmSync(scratch, { recursive: true, force: true, maxRetries: 10, retryDelay: 100 });
+  try {
+    fs.rmSync(scratch, { recursive: true, force: true });
+  } catch {
+    // Windows sometimes keeps the closed database locked; the system clears its temporary folder later.
+  }
 });
 
-function addRole(externalId: string, title: string, sourceId = "test") {
+function addRole(externalId: string, title: string, sourceId = "test", postedAt = new Date().toISOString()) {
   const now = new Date().toISOString();
   database.db
     .insert(schema.jobs)
@@ -85,7 +92,7 @@ function addRole(externalId: string, title: string, sourceId = "test") {
       description: "",
       applyUrl: "https://example.test/apply",
       sourceUrl: "https://example.test/apply",
-      postedAt: now,
+      postedAt,
       firstSeenAt: now,
       lastSeenAt: now,
       isActive: true,
@@ -189,6 +196,44 @@ describe("alerts and unsubscribing", () => {
     lastEmailWas("copies@x.rw", 25);
     await alerts.matchSubscriber(id);
     assert.equal(sentMail.length, before);
+  });
+
+  it("does not send an opening again after it closed and was posted anew", async () => {
+    addPerson("reposted@x.rw");
+    addRole("post-1", "Software Developer");
+    const id = database.db.select().from(schema.subscribers).all().find((row) => row.email === "reposted@x.rw")!.id;
+    await alerts.matchSubscriber(id);
+    const before = sentMail.length;
+    assert.match(sentMail[before - 1].html, /Software Developer/);
+    database.sqlite().prepare("DELETE FROM notifications").run();
+    database.sqlite().prepare("DELETE FROM jobs WHERE external_id = 'post-1'").run();
+    addRole("post-2", "Software Developer");
+    lastEmailWas("reposted@x.rw", 25);
+    await alerts.matchSubscriber(id);
+    assert.ok(!sentMail.slice(before).some((mail) => mail.html.includes("Software Developer")));
+  });
+
+  it("leaves out roles that are not new", async () => {
+    addPerson("fresh@x.rw");
+    addRole("old", "Database Administrator", "test", new Date(Date.now() - 20 * 86_400_000).toISOString());
+    const id = database.db.select().from(schema.subscribers).all().find((row) => row.email === "fresh@x.rw")!.id;
+    await alerts.matchSubscriber(id);
+    assert.ok(!sentMail.some((mail) => mail.html.includes("Database Administrator")));
+  });
+
+  it("sends nothing when the roles cannot be written down first, and tries again after a refusal", async () => {
+    addPerson("careful@x.rw");
+    assert.equal(await links.softenAlerts("careful@x.rw", "weekly"), true);
+    const id = database.db.select().from(schema.subscribers).all().find((row) => row.email === "careful@x.rw")!.id;
+    const before = sentMail.length;
+    storeFails = true;
+    assert.equal((await alerts.matchSubscriber(id)).sent, 0);
+    assert.equal(sentMail.length, before);
+    storeFails = false;
+    mailRefuses = true;
+    assert.equal((await alerts.matchSubscriber(id)).failed, true);
+    mailRefuses = false;
+    assert.ok((await alerts.matchSubscriber(id)).sent > 0, "a refused email is sent later");
   });
 
   it("refuses links that were changed or made for someone else", () => {

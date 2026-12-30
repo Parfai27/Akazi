@@ -109,7 +109,7 @@ export function UnsubscribeForm({
             </button>
           </Instead>
         ) : reason === "The roles don't match what I studied" ? (
-          <Instead text="You can choose the kinds of work, places and level you want.">
+          <Instead text="You can correct what you studied, and choose places and level.">
             <Link href={`/alerts/manage?e=${encodeURIComponent(who)}&t=${encodeURIComponent(token)}`} className={INSTEAD}>
               Change what I get
             </Link>

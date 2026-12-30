@@ -1,75 +1,80 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { cleanPrefs, kindsFromStudies, type AlertPrefs } from "./alert-prefs";
-import { matchScore } from "./match";
+import { cleanPrefs, type AlertPrefs } from "./alert-prefs";
+import { roleKeys } from "./duplicates";
+import { matcherFor } from "./match";
+import { requirementsIn, studiedBy, studiedLabels } from "./study-fields";
 
-const role = (title: string, where: "kigali" | "remote" = "kigali") => ({
+type Where = "kigali" | "remote";
+const role = (title: string, advert = "", where: Where = "kigali") => ({
   title,
   place: where,
   workMode: where === "remote" ? "remote" : "onsite",
-  postedAt: null,
+  requirements: requirementsIn(advert),
 });
 const person = (studies: string, prefs?: Partial<AlertPrefs>, cvText = "") => ({
   studies,
   cvText,
   prefs: prefs ? JSON.stringify(cleanPrefs({ places: ["rwanda", "remote"], ...prefs })) : "",
 });
-const fits = (title: string, who: ReturnType<typeof person>, where?: "kigali" | "remote") => matchScore(role(title, where), who) > 0;
+const fits = (who: ReturnType<typeof person>, title: string, advert = "", where?: Where) => Boolean(matcherFor(who)(role(title, advert, where)));
 
-test("sends a civil engineer civil and water work, not software, mechanical or office roles", () => {
-  const civil = person("Civil Engineering", undefined, "Civil engineer. References: Technical Director, Projects Manager. Microsoft Office.");
-  for (const title of ["Civil Engineer", "Site Engineer", "Head of Water Production", "Construction Supervisor", "Engineer"]) assert.ok(fits(title, civil), title);
-  for (const title of ["Software Engineer", "Mechanical Engineer", "Head of Planning & M&E", "HR Officer", "Senior Product Marketing Manager"]) {
-    assert.ok(!fits(title, civil), title);
-  }
-  assert.ok(!fits("Multigres Engineer", civil, "remote"), "an unnamed remote engineering role is usually software");
-});
-
-test("sends a software graduate software work only", () => {
-  const software = person("Software Engineering", undefined, "Developer. References: Senior Manager, Director of operations. Customer service.");
-  assert.ok(fits("Junior Backend Developer", software));
-  for (const title of ["Accounts Receivables Junior Accountant", "HR Officer", "Mechanical Engineer", "Senior Marketing Manager"]) assert.ok(!fits(title, software), title);
-});
-
-test("follows the place, level and kinds a person picks", () => {
-  const picky = person("Accounting", { places: ["rwanda"], experience: "new" });
-  assert.ok(fits("Junior Accountant", picky));
-  assert.ok(!fits("Junior Accountant", picky, "remote"));
-  assert.ok(!fits("Finance Director", picky));
-  const picked = person("Accounting", { kinds: ["marketing"] });
-  assert.ok(fits("Communications Officer", picked));
-  assert.ok(!fits("Accountant", picked));
-});
-
-test("keeps professions within health apart", () => {
-  const nurse = person("Nursing");
-  assert.ok(fits("Registered Nurse", nurse));
-  assert.ok(!fits("Pharmacist", nurse));
-  assert.ok(!fits("Dentist", nurse));
-});
-
-test("puts the person's own profession first and leaves out look-alike roles seen on the live site", () => {
+test("sends a role only when its title or its requirements name the studies", () => {
   const civil = person("Civil Engineering");
-  for (const title of ["Maintenance Control Center Duty Manager", "Battery & Diagnostics Technicians", "EV Technicians"]) {
-    assert.ok(!fits(title, civil), title);
-    assert.ok(fits(title, person("Electrical Engineering")), title);
+  assert.ok(fits(civil, "Civil Engineer"));
+  assert.ok(fits(civil, "Head of Water Production", "Key duties\nBachelor's degree in water engineering, Civil Engineering, or a related field;"));
+  for (const title of ["Senior Engineer", "Software Engineer", "Maintenance Control Center Duty Manager", "Civil Society Officer", "Head of Planning"]) {
+    assert.ok(!fits(civil, title), title);
   }
-  assert.ok(matchScore(role("Head of Water Production"), civil) > matchScore(role("Senior Engineer"), civil));
-  const nurse = person("Nursing");
-  assert.ok(!fits("Poultry Health Field Support Consultant", nurse));
-  assert.ok(matchScore(role("Therapeutic Efficacy Study Nurse Coordinator"), nurse) > matchScore(role("Health Collaborative Manager"), nurse));
+  assert.ok(!fits(civil, "Field Officer", "You will work with our civil engineering team every day."), "a passing mention is not a requirement");
 });
 
-test("matches studies no rule knows only by name, and never on nothing", () => {
-  assert.deepEqual(kindsFromStudies("Theology"), []);
-  assert.ok(fits("Theology Instructor", person("Theology")));
-  assert.ok(!fits("Accountant", person("Theology")));
-  assert.ok(!fits("Accountant", person("")));
+test("says what the advert asks for", () => {
+  const match = matcherFor(person("Accounting"))(role("Loan Officer", "Hold at least a Bachelor's Degree (A0) in Finance, Accounting or Economics."));
+  assert.equal(match?.asksFor, "Accounting");
 });
 
-test("reads kinds from studies, from a job page link and from unusable input", () => {
-  assert.deepEqual(kindsFromStudies("Computer Science"), ["tech"]);
-  assert.deepEqual(kindsFromStudies("Engineering and construction"), ["engineering"]);
-  assert.equal(cleanPrefs({ kinds: ["nonsense", "legal"], frequency: "hourly", places: [] }).kinds[0], "legal");
-  assert.deepEqual(cleanPrefs(null).places, ["rwanda", "remote"]);
+test("reads a list of degrees under a heading line, and ignores an employer's own courses", () => {
+  assert.ok(fits(person("Nursing"), "Research Assistant", "Bachelor's degree in one of:\nNursing, Midwifery"));
+  assert.ok(!fits(person("Software Engineering"), "Registrar", "We offer a bachelor's degree in Software Engineering."));
+});
+
+test("keeps close-sounding fields apart", () => {
+  assert.ok(!fits(person("Nursing"), "Pharmacist", "Bachelor's degree in Pharmacy"));
+  assert.ok(!fits(person("Nursing"), "Poultry Health Field Support Consultant"));
+  assert.ok(!fits(person("Business Administration"), "Storekeeper", "Diploma in Stores Management"));
+  assert.ok(!fits(person("Architecture"), "Cloud Architect"));
+  assert.ok(!fits(person("Accounting"), "IT Auditor"));
+  assert.ok(fits(person("Accounting"), "Internal Auditor"));
+  assert.ok(!fits(person("Education"), "Clerk", "Education: High school diploma or G.E.D."));
+});
+
+test("treats one field under different names as the same field", () => {
+  assert.ok(fits(person("Software Engineering"), "Analyst", "Bachelor's degree in Computer Science or IT"));
+  assert.ok(fits(person("IT"), "ICT Officer"));
+});
+
+test("reads studies from a CV only beside a degree", () => {
+  const cv = "John Example. Managed marketing and law projects. Education: Bachelor of Science in Civil Engineering, University of Rwanda, 2024.";
+  assert.deepEqual(studiedLabels(studiedBy({ studies: "", cvText: cv })), ["Civil Engineering"]);
+  assert.ok(!fits(person("", undefined, cv), "Marketing Manager"));
+});
+
+test("matches a course the list does not know only by its exact words", () => {
+  assert.ok(fits(person("Theology"), "Chaplain", "Degree in Theology"));
+  assert.ok(!fits(person("Theology"), "Accountant"));
+  assert.ok(!fits(person(""), "Accountant"));
+});
+
+test("follows the place and level a person picks", () => {
+  const picky = person("Accounting", { places: ["rwanda"], experience: "new" });
+  assert.ok(fits(picky, "Junior Accountant"));
+  assert.ok(!fits(picky, "Junior Accountant", "", "remote"));
+  assert.ok(!fits(picky, "Director of Accounting", "Degree in Accounting"));
+});
+
+test("names one opening the same way whatever source it comes from", () => {
+  const first = roleKeys({ title: "Head of Non Revenue Water", company: "Water and Sanitation Corporations Group Ltd (Wasac)" });
+  const again = roleKeys({ title: "Head of Non-Revenue Water.", company: "WASAC" });
+  assert.ok(first.some((key) => again.includes(key)));
 });

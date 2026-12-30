@@ -5,18 +5,15 @@ import { CheckIcon } from "@/components/icons";
 import {
   ALERT_EXPERIENCE,
   ALERT_FREQUENCY,
-  ALERT_KINDS,
   ALERT_PLACES,
-  MAX_KINDS,
-  kindsFromStudies,
   type AlertPrefs,
 } from "@/lib/alert-prefs";
-import type { JobFunction } from "@/lib/organize";
+import { STUDY_SUGGESTIONS, fieldsIn } from "@/lib/study-fields";
 
 export const FIELD =
   "min-h-12 w-full rounded-xl border border-sage-300 bg-card px-4 text-base outline-none placeholder:text-sage-500 focus-visible:border-forest focus-visible:ring-3 focus-visible:ring-forest/25";
 
-type Preview = { total: number; inRwanda: number; best: { id: string; title: string; company: string; location: string }[] };
+type Preview = { total: number; inRwanda: number; best: { id: string; title: string; company: string; location: string; asksFor: string | null }[] };
 
 /**
  * Sends a form without React clearing it afterwards. Left to itself, React resets a form once its action ends, so after
@@ -30,15 +27,13 @@ export function sendKeepingAnswers(action: (data: FormData) => void) {
   };
 }
 
-/** The answers behind the alerts, with the kinds of work filled in from the studies until the person changes them. */
+/** The answers behind the alerts. */
 export function useAlertChoices(startStudies: string, start: AlertPrefs) {
   const [studies, setStudies] = useState(startStudies);
-  const [picked, setPicked] = useState<JobFunction[] | null>(start.kinds.length > 0 ? start.kinds : null);
   const [places, setPlaces] = useState(start.places);
   const [experience, setExperience] = useState(start.experience);
   const [frequency, setFrequency] = useState(start.frequency);
-  const kinds = picked ?? kindsFromStudies(studies);
-  return { studies, setStudies, kinds, guessed: picked === null, setPicked, places, setPlaces, experience, setExperience, frequency, setFrequency };
+  return { studies, setStudies, places, setPlaces, experience, setExperience, frequency, setFrequency };
 }
 
 export type AlertChoices = ReturnType<typeof useAlertChoices>;
@@ -82,21 +77,16 @@ function Option({
 }
 
 export function WorkStep({ choices }: { choices: AlertChoices }) {
-  const { studies, setStudies, kinds, guessed, setPicked } = choices;
-  const [all, setAll] = useState(false);
-  const shown = all ? ALERT_KINDS : ALERT_KINDS.filter((item, index) => kinds.includes(item.id) || index < 8);
-  const full = kinds.length >= MAX_KINDS;
-
-  function toggle(id: JobFunction) {
-    setPicked(kinds.includes(id) ? kinds.filter((item) => item !== id) : [...kinds, id]);
-  }
-
+  const { studies, setStudies } = choices;
+  const known = fieldsIn(studies);
+  const typed = studies.trim().length >= 5;
   return (
-    <Step title="What work are you looking for?">
+    <Step title="What did you study?" hint="We send only jobs that ask for exactly this.">
       <label className="block">
-        <span className="mb-1.5 block text-sm font-semibold">What you studied</span>
+        <span className="sr-only">What you studied</span>
         <input
           name="studies"
+          list="study-suggestions"
           autoComplete="off"
           maxLength={200}
           value={studies}
@@ -105,54 +95,23 @@ export function WorkStep({ choices }: { choices: AlertChoices }) {
           className={FIELD}
         />
       </label>
-      <p id="kinds-label" className="mt-5 text-sm font-semibold">
-        Kinds of work to send you
-      </p>
-      <p className="mt-0.5 text-sm leading-6 text-muted" aria-live="polite">
-        {kinds.length === 0
-          ? `Pick up to ${MAX_KINDS}. We choose for you once you add your studies.`
-          : guessed
-            ? "Chosen from your studies. Tap to change them."
-            : `${kinds.length} of ${MAX_KINDS} picked.`}
-      </p>
-      <div role="group" aria-labelledby="kinds-label" className="mt-3 flex flex-wrap gap-2">
-        {shown.map((item) => {
-          const on = kinds.includes(item.id);
-          return (
-            <label
-              key={item.id}
-              className={`inline-flex min-h-11 items-center gap-2 rounded-full border px-4 text-sm font-semibold transition-colors has-[:focus-visible]:ring-3 has-[:focus-visible]:ring-forest/25 ${
-                on
-                  ? "cursor-pointer border-forest bg-forest text-card"
-                  : full
-                    ? "cursor-not-allowed border-line text-sage-500"
-                    : "cursor-pointer border-sage-300 bg-card hover:border-forest"
-              }`}
-            >
-              <input
-                type="checkbox"
-                name="kind"
-                value={item.id}
-                checked={on}
-                disabled={!on && full}
-                onChange={() => toggle(item.id)}
-                className="sr-only"
-              />
-              {on ? <CheckIcon /> : null}
-              {item.label}
-            </label>
-          );
-        })}
-        {all ? null : (
-          <button
-            type="button"
-            onClick={() => setAll(true)}
-            className="inline-flex min-h-11 items-center rounded-full px-3 text-sm font-semibold text-forest underline underline-offset-4 focus-visible:outline-2 focus-visible:outline-forest"
-          >
-            Show all kinds
-          </button>
+      <datalist id="study-suggestions">
+        {STUDY_SUGGESTIONS.map((name) => (
+          <option key={name} value={name} />
+        ))}
+      </datalist>
+      <p className="mt-2.5 text-sm leading-6 text-muted" aria-live="polite">
+        {known.length > 0 ? (
+          <span className="flex items-start gap-2 font-semibold text-forest">
+            <CheckIcon className="mt-1 size-4 shrink-0" />
+            We look for adverts that ask for {known.map((field) => field.label).join(" or ")}.
+          </span>
+        ) : typed ? (
+          "We look for adverts that use these exact words. Check the spelling, or pick a course from the list."
+        ) : (
+          "If you studied more than one thing, put a comma between them."
         )}
-      </div>
+      </p>
     </Step>
   );
 }
@@ -220,10 +179,10 @@ export function FrequencyStep({ choices }: { choices: AlertChoices }) {
 
 /** Real openings the current answers would bring, so people see what they are signing up for. */
 export function AlertPreview({ choices }: { choices: AlertChoices }) {
-  const { studies, kinds, places, experience, frequency } = choices;
+  const { studies, places, experience } = choices;
   const [preview, setPreview] = useState<Preview | null>(null);
-  const ready = places.length > 0 && (kinds.length > 0 || studies.trim().length >= 3);
-  const question = JSON.stringify({ studies: studies.trim(), prefs: { kinds, places, experience, frequency } });
+  const ready = places.length > 0 && studies.trim().length >= 2;
+  const question = JSON.stringify({ studies: studies.trim(), prefs: { places, experience } });
 
   useEffect(() => {
     if (!ready) return;
@@ -257,7 +216,7 @@ export function AlertPreview({ choices }: { choices: AlertChoices }) {
             </h2>
             <p className="mt-1 text-sm leading-6 text-[#d6e8e0]">
               {shown.total === 0
-                ? "Nothing right now. We email you when one opens, or you can widen your choices."
+                ? "No advert asks for this right now. We email you when a new one does."
                 : shown.inRwanda === shown.total
                   ? "All of them are in Rwanda."
                   : `${shown.inRwanda} in Rwanda, ${shown.total - shown.inRwanda} remote.`}
@@ -281,9 +240,13 @@ export function AlertPreview({ choices }: { choices: AlertChoices }) {
                 {role.company}
                 {role.location ? `, ${role.location}` : ""}
               </p>
+              {role.asksFor ? <p className="mt-1 text-sm text-[#f5b942]">Asks for {role.asksFor}</p> : null}
             </li>
           ))}
         </ul>
+      ) : null}
+      {shown && shown.total > 0 ? (
+        <p className="mt-4 text-sm leading-6 text-[#d6e8e0]">We email you only new ones, and never the same job twice.</p>
       ) : null}
     </section>
   );

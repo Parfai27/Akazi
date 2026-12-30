@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { useActionState, useEffect, useRef, useState } from "react";
-import { AlertPreview, FIELD, FitStep, FrequencyStep, Step, WorkStep, sendKeepingAnswers, useAlertChoices } from "@/components/alert-choices";
+import { AlertPreview, FIELD, FitStep, FrequencyStep, Step, WorkStep, sendKeepingAnswers, useAlertChoices, type AlertChoices } from "@/components/alert-choices";
 import { AlertCircleIcon, BellIcon, CheckIcon } from "@/components/icons";
 import { subscribe, type AlertState } from "@/app/alerts/actions";
 import { defaultPrefs } from "@/lib/alert-prefs";
@@ -13,7 +13,6 @@ const initial: AlertState = {};
 export function AlertForm() {
   const [state, action, pending] = useActionState(subscribe, initial);
   const params = useSearchParams();
-  // A job page can link here with the kind of work already filled in.
   const choices = useAlertChoices(params.get("studies")?.slice(0, 120) ?? "", { ...defaultPrefs(), places: ["rwanda"] });
   const [name, setName] = useState("");
   const [email, setEmail] = useState("");
@@ -27,7 +26,7 @@ export function AlertForm() {
     else if (state.ok) doneRef.current?.focus();
   }, [state]);
 
-  if (state.ok) return <SignedUp ref={doneRef} state={state} email={email} weekly={choices.frequency === "weekly"} />;
+  if (state.ok) return <SignedUp ref={doneRef} state={state} email={email} weekly={choices.frequency === "weekly"} choices={choices} />;
 
   return (
     <div className="grid items-start gap-6 lg:grid-cols-[minmax(0,1fr)_22rem]">
@@ -60,7 +59,7 @@ export function AlertForm() {
             <summary className="flex min-h-12 cursor-pointer items-center text-sm font-semibold text-forest">Add your CV (optional)</summary>
             <div className="grid gap-4 pb-4">
               <p className="text-sm leading-6 text-muted">
-                We use it only if your studies and choices above do not say what work you want. Only Akazi staff can see it.
+                We read what you studied from it, so you can leave the box above empty. Only Akazi staff can see it.
               </p>
               <label className="block text-sm">
                 <span className="mb-1.5 block font-semibold">Upload a PDF or text file, up to 2 MB</span>
@@ -94,7 +93,7 @@ export function AlertForm() {
               onChange={(event) => setConsent(event.target.checked)}
               className="mt-0.5 size-5 shrink-0 accent-forest"
             />
-            <span>Email me roles that fit these choices. I can change or stop this from any email.</span>
+            <span>Email me new jobs that ask for what I studied. I can change or stop this from any email.</span>
           </label>
           <div aria-live="polite">
             {state.error ? (
@@ -121,39 +120,48 @@ export function AlertForm() {
   );
 }
 
-function SignedUp({ ref, state, email, weekly }: { ref: React.Ref<HTMLDivElement>; state: AlertState; email: string; weekly: boolean }) {
-  const matched = state.matched ?? 0;
-  const sent = matched > 0 && (state.sent ?? 0) > 0;
+function SignedUp({
+  ref,
+  state,
+  email,
+  weekly,
+  choices,
+}: {
+  ref: React.Ref<HTMLDivElement>;
+  state: AlertState;
+  email: string;
+  weekly: boolean;
+  choices: AlertChoices;
+}) {
+  const sent = state.sent ?? 0;
   return (
-    <div
-      ref={ref}
-      tabIndex={-1}
-      role="status"
-      className="mx-auto max-w-xl rounded-[1.75rem] border border-line bg-card p-6 outline-none sm:p-8"
-    >
-      <span className="inline-flex size-12 items-center justify-center rounded-full bg-forest text-card">
-        <CheckIcon className="size-6" />
-      </span>
-      <h2 className="mt-4 text-2xl font-extrabold tracking-tight">Your alerts are on</h2>
-      <p className="mt-2 text-base leading-7">
-        {sent
-          ? `We sent ${matched === 1 ? "the role that fits" : `the best of ${matched} roles that fit`} you today to `
-          : matched > 0
-            ? `We found ${matched} ${matched === 1 ? "role" : "roles"} for you, but the first email did not go out. We will try again soon at `
-            : "Nothing fits you today. We will email you when a role does, at "}
-        <span className="font-semibold break-all">{email}</span>.
-      </p>
-      <ul className="mt-5 grid gap-2 text-sm leading-6 text-muted">
-        <li>{weekly ? "After that, you get one email a week." : "After that, you get at most one email a day."}</li>
-        <li>If you cannot find it, look in Spam or Promotions and move it to your inbox.</li>
-        <li>Every email has links to change what you get or stop.</li>
-      </ul>
-      <Link
-        href="/"
-        className="mt-6 inline-flex min-h-12 items-center rounded-full bg-forest px-6 text-sm font-extrabold text-card hover:bg-forest-deep"
-      >
-        See all openings
-      </Link>
+    <div className="grid items-start gap-6 lg:grid-cols-[minmax(0,1fr)_22rem]">
+      <div ref={ref} tabIndex={-1} role="status" className="rounded-[1.75rem] border border-line bg-card p-6 outline-none sm:p-8">
+        <span className="inline-flex size-12 items-center justify-center rounded-full bg-forest text-card">
+          <CheckIcon className="size-6" />
+        </span>
+        <h2 className="mt-4 text-2xl font-extrabold tracking-tight">Your alerts are on</h2>
+        <p className="mt-2 text-base leading-7">
+          {sent > 0
+            ? `We sent ${sent === 1 ? "1 new job" : `${sent} new jobs`} to `
+            : state.failed
+              ? "Your first email did not go out, but you are signed up. New jobs will go to "
+              : "We will email you when a new job asks for what you studied, at "}
+          <span className="font-semibold break-all">{email}</span>.
+        </p>
+        <ul className="mt-5 grid gap-2 text-sm leading-6 text-muted">
+          <li>{weekly ? "You get one email a week at most." : "You get one email a day at most, and none on days without a new job."}</li>
+          <li>If an email goes missing, look in Spam or Promotions and move it to your inbox.</li>
+          <li>Every email has links to change what you get or stop.</li>
+        </ul>
+        <Link
+          href="/"
+          className="mt-6 inline-flex min-h-12 items-center rounded-full bg-forest px-6 text-sm font-extrabold text-card hover:bg-forest-deep"
+        >
+          See all openings
+        </Link>
+      </div>
+      <AlertPreview choices={choices} />
     </div>
   );
 }

@@ -188,3 +188,11 @@ export function distinctOpenings<T extends DuplicateCandidate>(postings: T[]): T
   const hidden = duplicateOf(postings);
   return postings.filter((posting) => !hidden.has(posting.publicId));
 }
+
+/**
+ * Names one opening whatever source or id it comes with, so it can be recognised after it closes and is posted again.
+ * An employer known by several names gives several keys; any shared key means the same opening.
+ */
+export function roleKeys(job: { title: string; company: string }): string[] {
+  return readings(job).flatMap((reading) => [...reading.employers].map((employer) => `${employer}|${reading.title}`));
+}

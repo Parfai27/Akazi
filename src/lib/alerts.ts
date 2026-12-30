@@ -1,20 +1,28 @@
-import { and, eq, getTableColumns, inArray, isNull, ne } from "drizzle-orm";
+import { and, eq, getTableColumns, isNull } from "drizzle-orm";
 import nodemailer from "nodemailer";
-import { db } from "../db";
+import { db, sqlite } from "../db";
 import { jobs, notifications, subscribers, type JobRecord, type SubscriberRecord } from "../db/schema";
-import { describePrefs, kindsFromStudies, readPrefs, wantedKinds } from "./alert-prefs";
-import { duplicateOf } from "./duplicates";
-import { matchScore } from "./match";
-import { compareOpenings, deadlineOpen, functionPhrase, shelfOf } from "./organize";
-import { rememberMail, rememberSent } from "./record-log";
+import { describePrefs, readPrefs } from "./alert-prefs";
+import { duplicateOf, roleKeys } from "./duplicates";
+import { loadJobArchive, type ArchivedJob } from "./job-archive";
+import { matcherFor } from "./match";
+import { compareOpenings, deadlineOpen, shelfOf } from "./organize";
+import { forgetSent, keptSentFor, rememberMail, rememberSent, restoreStudyRecords, ROLE_KEY, sentHistoryRestored } from "./record-log";
+import { requirementsIn, studiedBy, studiedLabels } from "./study-fields";
 import { manageLink, unsubscribeLink } from "./unsubscribe";
 import { deadlineLabel } from "./url";
 
 export type AlertResult = {
+  /** New roles found for the person. */
   matched: number;
   sent: number;
-  queued: number;
+  failed: boolean;
 };
+
+const NOTHING: AlertResult = { matched: 0, sent: 0, failed: false };
+
+/** The mail service answered and said no, so the email certainly did not go out. */
+class MailRefused extends Error {}
 
 function hookReady() {
   return Boolean(process.env.MAIL_HOOK_URL && process.env.MAIL_HOOK_SECRET);
@@ -44,7 +52,7 @@ async function deliverViaHook(to: string, subject: string, text: string, html: s
   });
   const reply = await response.text();
   if (!response.ok || !reply.includes("ok")) {
-    throw new Error(reply.replace(/\s+/g, " ").slice(0, 180) || "The alert email could not be sent.");
+    throw new MailRefused(reply.replace(/\s+/g, " ").slice(0, 180) || "The alert email could not be sent.");
   }
 }
 
@@ -108,7 +116,8 @@ async function rememberKept(
   });
 }
 
-function subjectLine(openings: JobRecord[], total: number) {
+function subjectLine(openings: JobRecord[]) {
+  const total = openings.length;
   const opening = openings[0];
   if (!opening) return "New roles on Akazi";
   if (total === 1) return `${opening.title} at ${opening.company}`;
@@ -123,48 +132,46 @@ function escapeHtml(value: string) {
     .replaceAll('"', "&quot;");
 }
 
-/** Few enough to read in a minute. The rest wait on Akazi. */
-const EMAIL_ROLE_LIMIT = 8;
+/** Few enough to read in a minute. Any others come in the next email. */
+const ROLE_LIMIT = { daily: 8, weekly: 15 };
 
-/** Why the person gets these roles, in words they will recognise. */
-function alertReason(person: Pick<SubscriberRecord, "studies" | "cvText" | "prefs">) {
-  const prefs = readPrefs(person.prefs);
-  const studied = kindsFromStudies(person.studies);
-  // Kinds that go beyond the studies were the person's own pick, so those are named instead.
-  if (person.studies.trim() && prefs.kinds.every((kind) => studied.includes(kind))) return `picked because you studied ${person.studies.trim().replace(/\s+/g, " ").slice(0, 80)}`;
-  const kinds = wantedKinds(prefs, person.studies, person.cvText).slice(0, 3).map(functionPhrase);
-  if (kinds.length === 0) return "picked from what you told us";
-  return `picked for ${kinds.join(", ")}`;
+/** What the person's alerts look for, in words they will recognise. */
+function lookingFor(person: Pick<SubscriberRecord, "studies" | "cvText" | "prefs">) {
+  return studiedLabels(studiedBy(person));
 }
 
 type AlertPerson = Pick<SubscriberRecord, "name" | "email" | "studies" | "cvText" | "prefs">;
 
-function alertMessage(person: AlertPerson, openings: JobRecord[], more = 0) {
+function alertMessage(person: AlertPerson, openings: FittingRole[], more = 0) {
   const home = siteUrl();
-  const total = openings.length + more;
   const prefs = readPrefs(person.prefs);
-  const reason = alertReason(person);
-  const heading = total === 1 ? "1 new role for you" : `${total} new roles for you`;
+  const studied = lookingFor(person);
+  const reason =
+    studied.length > 0 && studied.length <= 3
+      ? `Each one is for people who studied ${studied.join(" or ")}.`
+      : "Each one matches what you told us.";
+  const heading = openings.length === 1 ? "1 new role for you" : `${openings.length} new roles for you`;
   const often = prefs.frequency === "weekly" ? "You get this email once a week." : "You get at most one of these emails a day.";
   const leave = unsubscribeLink(home, person.email);
   const manage = manageLink(home, person.email);
-  const roles = openings.map((job) => {
+  const later = more === 1 ? "1 more new role fits you. It comes in your next email." : `${more} more new roles fit you. They come in your next email.`;
+  const roles = openings.map(({ job, asksFor }) => {
     const mode = job.workMode === "remote" ? "Remote" : job.workMode === "hybrid" ? "Hybrid" : "";
     const place = job.location || "Location not listed";
     const where = [place, mode && !place.toLowerCase().includes(mode.toLowerCase()) ? mode : ""].filter(Boolean).join(", ");
-    return { title: job.title, company: job.company, where, deadline: deadlineLabel(job.deadlineAt), href: `${home}/jobs/${job.publicId}` };
+    return { asksFor: asksFor ? `The advert asks for ${asksFor}` : "", title: job.title, company: job.company, where, deadline: deadlineLabel(job.deadlineAt), href: `${home}/jobs/${job.publicId}` };
   });
 
   const text = [
     `Hello ${person.name},`,
     "",
-    `${heading}, ${reason}.`,
+    `${heading}. ${reason}`,
     "",
-    roles.map((role) => `${role.title} at ${role.company}\n${role.where}. ${role.deadline}.\n${role.href}`).join("\n\n"),
+    roles.map((role) => `${role.title} at ${role.company}\n${role.where}. ${role.deadline}.${role.asksFor ? ` ${role.asksFor}.` : ""}\n${role.href}`).join("\n\n"),
     "",
-    more > 0 ? `${more} more on Akazi: ${home}` : "",
+    more > 0 ? later : "",
     "",
-    `${often} Your alerts: ${describePrefs(prefs, wantedKinds(prefs, person.studies, person.cvText))}.`,
+    `${often} Your alerts: ${describePrefs(prefs, studied)}.`,
     "",
     "Change what you get:",
     manage,
@@ -184,19 +191,19 @@ function alertMessage(person: AlertPerson, openings: JobRecord[], more = 0) {
         <tr><td style="background:#0f3a30;padding:28px 24px;">
           <p style="margin:0;font-size:15px;line-height:20px;font-weight:800;color:#f5b942;">Akazi</p>
           <h1 style="margin:12px 0 0;font-size:26px;line-height:32px;font-weight:800;color:#ffffff;">${escapeHtml(heading)}</h1>
-          <p style="margin:8px 0 0;font-size:15px;line-height:22px;color:#d6e8e0;">Hello ${escapeHtml(person.name)}. These were ${escapeHtml(reason)}.</p>
+          <p style="margin:8px 0 0;font-size:15px;line-height:22px;color:#d6e8e0;">Hello ${escapeHtml(person.name)}. ${escapeHtml(reason)}</p>
         </td></tr>
         ${roles
           .map(
             (role) => `<tr><td style="padding:20px 24px;border-bottom:1px solid #e4eae7;">
           <a href="${role.href}" style="font-size:17px;line-height:24px;font-weight:700;color:#171a21;text-decoration:none;">${escapeHtml(role.title)}</a>
           <p style="margin:4px 0 0;font-size:14px;line-height:20px;font-weight:600;color:#1e6b58;">${escapeHtml(role.company)}</p>
-          <p style="margin:4px 0 12px;font-size:14px;line-height:20px;color:#5b6762;">${escapeHtml(role.where)}<br />${escapeHtml(role.deadline)}</p>
+          <p style="margin:4px 0 12px;font-size:14px;line-height:20px;color:#5b6762;">${escapeHtml(role.where)}<br />${escapeHtml(role.deadline)}${role.asksFor ? `<br />${escapeHtml(role.asksFor)}` : ""}</p>
           <a href="${role.href}" style="display:inline-block;padding:10px 18px;border-radius:12px;background:#1e6b58;color:#ffffff;font-size:14px;line-height:20px;font-weight:700;text-decoration:none;">See this role</a>
         </td></tr>`,
           )
           .join("")}
-        ${more > 0 ? `<tr><td style="padding:20px 24px;border-bottom:1px solid #e4eae7;font-size:15px;line-height:22px;"><a href="${home}" style="color:#1e6b58;font-weight:700;">${more} more on Akazi</a></td></tr>` : ""}
+        ${more > 0 ? `<tr><td style="padding:20px 24px;border-bottom:1px solid #e4eae7;font-size:15px;line-height:22px;color:#5b6762;">${later}</td></tr>` : ""}
         <tr><td style="padding:20px 24px;background:#f7f9f8;font-size:13px;line-height:20px;color:#5b6762;">
           <p style="margin:0 0 10px;">${escapeHtml(often)} Not quite right? Tell us what you want instead.</p>
           <p style="margin:0;"><a href="${manage}" style="color:#1e6b58;font-weight:700;">Change what you get</a> &nbsp;·&nbsp; <a href="${leave}" style="color:#5b6762;">Unsubscribe</a></p>
@@ -210,61 +217,48 @@ function alertMessage(person: AlertPerson, openings: JobRecord[], more = 0) {
   return { text, html, unsubscribe: leave };
 }
 
-async function recordAndSend(person: SubscriberRecord, openings: JobRecord[]): Promise<AlertResult> {
-  if (openings.length === 0) return { matched: 0, sent: 0, queued: 0 };
+function sentKeys(roles: FittingRole[]) {
+  return roles.flatMap(({ job }) => [`${job.sourceId}\t${job.externalId}`, ...roleKeys(job).map((key) => `${ROLE_KEY}${key}`)]);
+}
+
+async function recordAndSend(person: SubscriberRecord, found: FittingRole[]): Promise<AlertResult> {
+  if (found.length === 0 || !mailConfigured()) return NOTHING;
   const now = new Date().toISOString();
-  const ready = mailConfigured();
-  const listed = openings.slice(0, EMAIL_ROLE_LIMIT);
-  const more = openings.length - listed.length;
-  let sent = 0;
-  let queued = 0;
+  const listed = found.slice(0, ROLE_LIMIT[readPrefs(person.prefs).frequency]);
+  const keys = sentKeys(listed);
+  // Written down before sending. An email that cannot be written down is not sent, so no role ever goes out twice.
+  if (hookReady() && !(await rememberSent(person.email, keys, now))) return { matched: found.length, sent: 0, failed: true };
 
-  if (ready) {
-    try {
-      const message = alertMessage(person, listed, more);
-      await deliver(person.email, subjectLine(listed, openings.length), message.text, message.html, message.unsubscribe);
-      sent = openings.length;
-    } catch (error) {
-      const detail = error instanceof Error ? error.message : String(error);
-      const reason = detail === "error" ? "The mail service could not send this note." : detail;
-      for (const job of openings) remember(person.id, job.id, "failed", reason.slice(0, 300), now);
-      const sample = listed[0] ?? openings[0];
-      if (sample) await rememberKept(person, sample, "failed", reason.slice(0, 300), now);
-      return { matched: openings.length, sent: 0, queued: 0 };
-    }
-  } else {
-    queued = openings.length;
+  const sample = listed[0]!.job;
+  try {
+    const message = alertMessage(person, listed, found.length - listed.length);
+    await deliver(person.email, subjectLine(listed.map((role) => role.job)), message.text, message.html, message.unsubscribe);
+  } catch (error) {
+    const detail = error instanceof Error ? error.message : String(error);
+    const reason = (detail === "error" ? "The mail service could not send this note." : detail).slice(0, 300);
+    for (const role of listed) remember(person.id, role.job.id, "failed", reason, now);
+    // When there was no clear answer the email may have gone out, so its roles stay on the list and are not repeated.
+    if (error instanceof MailRefused) await forgetSent(person.email, keys, person.lastAlertAt);
+    await rememberKept(person, sample, "failed", reason, now);
+    return { matched: found.length, sent: 0, failed: true };
   }
 
-  const status = ready ? "sent" : "queued";
-  for (const job of openings) remember(person.id, job.id, status, null, now);
-  const sample = listed[0] ?? openings[0];
-  if (sample) await rememberKept(person, sample, status, openings.length > 1 ? `${openings.length} roles in this note` : "", now);
-  if (status === "sent") {
-    db.update(subscribers).set({ lastAlertAt: now }).where(eq(subscribers.id, person.id)).run();
-    await rememberAlerted(person, now);
+  const addRole = sqlite().prepare("INSERT OR IGNORE INTO sent_roles (email, role_key) VALUES (?, ?)");
+  for (const role of listed) {
+    remember(person.id, role.job.id, "sent", null, now);
+    for (const key of roleKeys(role.job)) addRole.run(person.email.toLowerCase(), key);
   }
-  return { matched: openings.length, sent, queued };
+  db.update(subscribers).set({ lastAlertAt: now }).where(eq(subscribers.id, person.id)).run();
+  await rememberKept(person, sample, "sent", listed.length > 1 ? `${listed.length} roles in this note` : "", now);
+  return { matched: found.length, sent: listed.length, failed: false };
 }
 
-async function rememberAlerted(person: SubscriberRecord, at: string) {
-  const rows = db
-    .select({ sourceId: jobs.sourceId, externalId: jobs.externalId })
-    .from(notifications)
-    .innerJoin(jobs, eq(jobs.id, notifications.jobId))
-    .where(and(eq(notifications.subscriberId, person.id), eq(notifications.status, "sent")))
-    .all();
-  // Only adds to the kept list: roles from a page that failed to load this run stay on it and are not sent again.
-  await rememberSent(
-    person.email,
-    rows.map((row) => `${row.sourceId}\t${row.externalId}`),
-    at,
-  );
-}
+type OpenRole = JobRecord & { requirements: string };
+type FittingRole = { job: OpenRole; asksFor: string | null };
 
 type OpenRoles = {
-  /** One posting per opening, without descriptions, which matching does not read. */
-  listed: JobRecord[];
+  /** One posting per opening. Only the study requirements are kept from each description, to save memory. */
+  listed: OpenRole[];
   /** Every other posting of an opening, by the id of the one listed. */
   copies: Map<number, number[]>;
 };
@@ -272,13 +266,17 @@ type OpenRoles = {
 function openRoles(): OpenRoles {
   const { description, ...columns } = getTableColumns(jobs);
   void description;
+  const requirements = new Map<number, string>();
+  for (const row of sqlite().prepare("SELECT id, description FROM jobs WHERE is_active = 1").iterate() as Iterable<{ id: number; description: string }>) {
+    requirements.set(row.id, requirementsIn(row.description));
+  }
   const open = db
     .select(columns)
     .from(jobs)
     .where(eq(jobs.isActive, true))
     .all()
     .filter((job) => deadlineOpen(job.deadlineAt))
-    .map((job) => ({ ...job, description: "" }));
+    .map((job) => ({ ...job, description: "", requirements: requirements.get(job.id) ?? "" }));
   const repeats = duplicateOf(open);
   const idOf = new Map(open.map((job) => [job.publicId, job.id]));
   const copies = new Map<number, number[]>();
@@ -288,11 +286,11 @@ function openRoles(): OpenRoles {
     if (id !== undefined && copy !== undefined) copies.set(id, [...(copies.get(id) ?? []), copy]);
   }
   // One employer sometimes posts the same job twice on its own board; to a reader those are one role too.
-  const listed: JobRecord[] = [];
+  const listed: OpenRole[] = [];
   const firstOf = new Map<string, number>();
   for (const job of open) {
     if (repeats.has(job.publicId)) continue;
-    const key = [job.company, job.title, job.location].join("\n").toLowerCase();
+    const key = [job.company, job.title].join("\n").toLowerCase();
     const first = firstOf.get(key);
     if (first === undefined) {
       firstOf.set(key, job.id);
@@ -304,44 +302,78 @@ function openRoles(): OpenRoles {
   return { listed, copies };
 }
 
-/** Roles that fit this person and that they were not sent before, in any copy, best first. */
-function unseenMatches(person: SubscriberRecord, roles: OpenRoles) {
+function fitting(list: OpenRole[], person: Pick<SubscriberRecord, "studies" | "cvText" | "prefs">): FittingRole[] {
+  const match = matcherFor(person);
+  return list
+    .flatMap((job) => {
+      const found = match(job);
+      return found ? [{ job, asksFor: found.asksFor, score: found.score }] : [];
+    })
+    .sort((a, b) => b.score - a.score || compareOpenings(a.job, b.job));
+}
+
+/** A little over a week, so someone on a weekly email misses nothing. */
+const NEW_DAYS = 8;
+
+/**
+ * Whether a role is new. The job database is rebuilt on every deploy, so the day Akazi first saw a role comes from the
+ * lasting history. The employer's own posting date counts too: a role found late is still an old one.
+ */
+function isNewRole(job: JobRecord, history: Map<string, ArchivedJob>, now = Date.now()) {
+  const oldest = now - NEW_DAYS * 24 * HOUR;
+  if (job.postedAt && Date.parse(job.postedAt) < oldest) return false;
+  const kept = history.get(`${job.sourceId}\t${job.externalId}`);
+  if (kept) return Date.parse(kept.firstSeen) >= oldest;
+  // Without the history, a role is only known to be new when the employer dated it.
+  return hookReady() ? Boolean(job.postedAt) : Date.parse(job.firstSeenAt) >= oldest;
+}
+
+/** New roles that fit this person and that they were never emailed, in any copy or from any source, best first. */
+async function unseenMatches(person: SubscriberRecord, { listed, copies, history }: NewRoles) {
   const already = new Set(
     db
       .select({ jobId: notifications.jobId })
       .from(notifications)
-      .where(and(eq(notifications.subscriberId, person.id), ne(notifications.status, "failed")))
+      .where(and(eq(notifications.subscriberId, person.id), eq(notifications.status, "sent")))
       .all()
       .map((row) => row.jobId),
   );
-  // Someone who has had alerts before hears only about recent roles, not a backlog of old ones after a change here.
-  const oldest = already.size > 0 ? Date.now() - 14 * 24 * HOUR : 0;
-  return rankRoles(
-    roles.listed.filter(
+  const emailed = new Set(
+    (sqlite().prepare("SELECT role_key AS key FROM sent_roles WHERE email = ?").all(person.email.toLowerCase()) as { key: string }[]).map(
+      (row) => row.key,
+    ),
+  );
+  // Roles emailed before openings were remembered by name: the history still knows what they were called.
+  for (const key of (await keptSentFor(person.email)) ?? []) {
+    const role = history.get(key);
+    if (role) for (const name of roleKeys(role)) emailed.add(name);
+  }
+  return fitting(
+    listed.filter(
       (job) =>
         !already.has(job.id) &&
-        !(roles.copies.get(job.id) ?? []).some((id) => already.has(id)) &&
-        !(job.postedAt && Date.parse(job.postedAt) < oldest),
+        !(copies.get(job.id) ?? []).some((id) => already.has(id)) &&
+        !roleKeys(job).some((key) => emailed.has(key)),
     ),
     person,
   );
 }
 
-function rankRoles(list: JobRecord[], person: Pick<SubscriberRecord, "studies" | "cvText" | "prefs">) {
-  return list
-    .map((job) => ({ job, score: matchScore(job, person) }))
-    .filter((item) => item.score > 0)
-    .sort((a, b) => b.score - a.score || compareOpenings(a.job, b.job))
-    .map((item) => item.job);
+type NewRoles = OpenRoles & { history: Map<string, ArchivedJob> };
+
+async function newRoles(): Promise<NewRoles> {
+  const { listed, copies } = openRoles();
+  const history = await loadJobArchive();
+  return { listed: listed.filter((job) => isNewRole(job, history)), copies, history };
 }
 
-let previewRoles: { at: number; roles: JobRecord[] } | null = null;
+let previewRoles: { at: number; roles: OpenRole[] } | null = null;
 
-/** What someone would get with these answers, for showing on the sign-up page. The role list is reused for a minute. */
+/** Every open role that fits these answers, for showing on the sign-up page. The role list is reused for five minutes. */
 export function previewMatches(person: { studies: string; cvText?: string; prefs: string }) {
-  if (!previewRoles || Date.now() - previewRoles.at > 60_000) previewRoles = { at: Date.now(), roles: openRoles().listed };
-  const matches = rankRoles(previewRoles.roles, { ...person, cvText: person.cvText ?? "" });
-  return { total: matches.length, inRwanda: matches.filter((job) => shelfOf(job) !== "remote").length, best: matches.slice(0, 3) };
+  if (!previewRoles || Date.now() - previewRoles.at > 5 * 60_000) previewRoles = { at: Date.now(), roles: openRoles().listed };
+  const matches = fitting(previewRoles.roles, { ...person, cvText: person.cvText ?? "" });
+  return { total: matches.length, inRwanda: matches.filter(({ job }) => shelfOf(job) !== "remote").length, best: matches.slice(0, 3) };
 }
 
 const HOUR = 3_600_000;
@@ -357,85 +389,50 @@ export function alertDue(person: Pick<SubscriberRecord, "prefs" | "lastAlertAt">
   return now - Date.parse(person.lastAlertAt) >= (prefs.frequency === "weekly" ? 6.5 * 24 * HOUR : 20 * HOUR);
 }
 
+/** People whose email is being put together, so a sign-up and a crawl at the same moment cannot both send one. */
+const sending = new Set<number>();
+
+async function alertPerson(person: SubscriberRecord, roles: NewRoles): Promise<AlertResult> {
+  if (sending.has(person.id)) return NOTHING;
+  sending.add(person.id);
+  try {
+    return await recordAndSend(person, await unseenMatches(person, roles));
+  } finally {
+    sending.delete(person.id);
+  }
+}
+
+/** The first email after signing up. Someone signing up again the same day waits like everyone else. */
 export async function matchSubscriber(subscriberId: number): Promise<AlertResult> {
+  // Without the record of what was already emailed, a returning person could get the same roles again.
+  await restoreStudyRecords();
+  if (!sentHistoryRestored()) return NOTHING;
   const person = db.select().from(subscribers).where(eq(subscribers.id, subscriberId)).get();
-  if (!person || person.unsubscribedAt) return { matched: 0, sent: 0, queued: 0 };
-  return recordAndSend(person, unseenMatches(person, openRoles()));
+  if (!person || person.unsubscribedAt || !alertDue(person)) return NOTHING;
+  return alertPerson(person, await newRoles());
 }
 
 /**
- * Emails each subscribed person the open roles that fit them and that they were not sent before, as often as they
- * asked for: at most once a day, or once a week. Run after each crawl; roles found between two emails wait for the
- * next one.
+ * Emails each subscribed person the new roles that fit them, as often as they asked for: at most once a day, or once a
+ * week. Run after each crawl; roles found between two emails wait for the next one.
  */
 export async function notifyMatches() {
-  await flushQueuedAlerts();
-  const openings = openRoles();
+  if (!mailConfigured()) return "";
   const people = db
     .select()
     .from(subscribers)
     .where(isNull(subscribers.unsubscribedAt))
     .all()
     .filter((person) => alertDue(person));
-  if (people.length === 0 || openings.listed.length === 0) return "";
-
+  if (people.length === 0) return "";
+  const roles = await newRoles();
   let sent = 0;
-  let queued = 0;
   let emails = 0;
   for (const person of people) {
-    const result = await recordAndSend(person, unseenMatches(person, openings));
+    const result = await alertPerson(person, roles);
     sent += result.sent;
-    queued += result.queued;
     if (result.sent > 0) emails += 1;
   }
-  if (sent === 0 && queued === 0) return "";
-  if (!mailConfigured()) return `Alerts: ${queued} match${queued === 1 ? "" : "es"} queued until SMTP is configured`;
+  if (sent === 0) return "";
   return `Alerts: ${sent} matching role${sent === 1 ? "" : "s"} sent in ${emails} email${emails === 1 ? "" : "s"}`;
-}
-
-export async function flushQueuedAlerts() {
-  if (!mailConfigured()) return;
-  const queued = db.select().from(notifications).where(eq(notifications.status, "queued")).all();
-  if (queued.length === 0) return;
-  const byPerson = new Map<number, number[]>();
-  for (const row of queued) {
-    const list = byPerson.get(row.subscriberId) ?? [];
-    list.push(row.jobId);
-    byPerson.set(row.subscriberId, list);
-  }
-  for (const [subscriberId, jobIds] of byPerson) {
-    const person = db.select().from(subscribers).where(eq(subscribers.id, subscriberId)).get();
-    if (!person || person.unsubscribedAt) continue;
-    const openings = db
-      .select()
-      .from(jobs)
-      .where(inArray(jobs.id, jobIds))
-      .all()
-      .filter((job) => job.isActive && deadlineOpen(job.deadlineAt));
-    if (openings.length === 0) continue;
-    const listed = openings.slice(0, EMAIL_ROLE_LIMIT);
-    const more = openings.length - listed.length;
-    try {
-      const message = alertMessage(person, listed, more);
-      await deliver(person.email, subjectLine(listed, openings.length), message.text, message.html, message.unsubscribe);
-      db.update(notifications)
-        .set({ status: "sent", detail: null })
-        .where(and(eq(notifications.subscriberId, subscriberId), eq(notifications.status, "queued")))
-        .run();
-      const sample = listed[0] ?? openings[0];
-      if (sample) await rememberKept(person, sample, "sent", openings.length > 1 ? `${openings.length} roles in this note` : "", new Date().toISOString());
-      const now = new Date().toISOString();
-      db.update(subscribers).set({ lastAlertAt: now }).where(eq(subscribers.id, subscriberId)).run();
-      await rememberAlerted(person, now);
-    } catch (error) {
-      const detail = error instanceof Error ? error.message : String(error);
-      const reason = detail === "error" ? "The mail service could not send this note." : detail;
-      db.update(notifications)
-        .set({ status: "failed", detail: reason.slice(0, 300) })
-        .where(and(eq(notifications.subscriberId, subscriberId), eq(notifications.status, "queued")))
-        .run();
-      const sample = listed[0] ?? openings[0];
-      if (sample) await rememberKept(person, sample, "failed", reason.slice(0, 300), new Date().toISOString());
-    }
-  }
 }

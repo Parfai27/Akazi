@@ -56,7 +56,7 @@ export default function ManageAlertsPage({ searchParams }: { searchParams: Promi
       <PageHero
         crumbs={[{ label: "Alerts", icon: <BellIcon />, href: "/alerts" }, { label: "Change" }]}
         title="Change your job alerts"
-        lede="Choose the work, places and level you want, and how often you hear from us."
+        lede="Change what you studied, where you want to work, your level and how often you hear from us."
         compact
       />
       <div className="relative mx-auto -mt-12 w-full max-w-6xl px-4 sm:px-6">

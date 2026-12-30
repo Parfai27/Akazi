@@ -77,6 +77,13 @@ function openDatabase() {
     CREATE UNIQUE INDEX IF NOT EXISTS notifications_subscriber_job
       ON notifications (subscriber_id, job_id);
 
+    -- Openings each person was emailed, by employer and title, which outlive the job rows they came from.
+    CREATE TABLE IF NOT EXISTS sent_roles (
+      email TEXT NOT NULL,
+      role_key TEXT NOT NULL,
+      PRIMARY KEY (email, role_key)
+    ) WITHOUT ROWID;
+
     CREATE TABLE IF NOT EXISTS visits (
       id INTEGER PRIMARY KEY AUTOINCREMENT,
       day TEXT NOT NULL,
