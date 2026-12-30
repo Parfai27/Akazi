@@ -23,7 +23,9 @@ const FIELDS: StudyField[] = [
       /\b(software (engineers?|developers?)|(web|mobile|android|ios|java|python|golang|back[- ]?end|front[- ]?end|full[- ]?stack|application) (engineers?|developers?|programmers?)|developers?|programmers?|devops|(systems?|network|database) (administrators?|engineers?)|ICT|IT (officers?|managers?|support|specialists?|technicians?|assistants?|administrators?|engineers?)|cyber ?security|information security)\b/i,
   },
   { label: "Data Science and Statistics", names: /\b(statistics|applied statistics|biostatistics|data (science|analytics|analysis)|actuarial sciences?|applied mathematics|mathematics)\b/i, titles: /\b(statisticians?|biostatisticians?|data (scientists?|analysts?)|actuar(y|ies))\b/i },
-  { label: "Civil Engineering", names: /\b(civil (and \w+ )?engineering|structural engineering|construction (management|engineering|technology)|building (construction|technology|engineering)|road engineering|water (and \w+ )?engineering|hydraulic engineering)\b/i, titles: /\b(civil engineers?|structural engineers?|site engineers?|construction (engineers?|managers?|supervisors?)|road engineers?|water engineers?)\b/i },
+  { label: "Civil Engineering", names: /\b(civil (and \w+ )?engineering|structural engineering|road engineering)\b/i, titles: /\b(civil engineers?|structural engineers?|site engineers?|road engineers?)\b/i },
+  { label: "Construction", names: /\b(construction (management|engineering|technology)|building (construction|technology|engineering))\b/i, titles: /\bconstruction (engineers?|managers?|supervisors?)\b/i },
+  { label: "Water Engineering", names: /\b(water (and \w+ |resources? )?engineering|hydraulic engineering|water resources? management|hydrology)\b/i, titles: /\b(water (engineers?|treatment (engineers?|operators?|technicians?))|hydrologists?|hydraulic engineers?)\b/i },
   { label: "Quantity Surveying", names: /\bquantity survey(ing|or)\b/i, titles: /\bquantity surveyors?\b/i },
   { label: "Architecture", names: /\b(architecture|architectural (design|engineering|technology))\b(?! manager)/i, titles: /\barchitects?\b(?<!(solutions?|software|cloud|data|enterprise|systems?|security|technical) architects?)/i },
   { label: "Surveying and Geography", names: /\b(land survey(ing)?|survey(ing)? (and|engineering)|geomatics?|geograph(y|ic information systems?)|gis|urban planning|land (administration|management))\b/i, titles: /\b(land surveyors?|surveyors?|gis (officers?|specialists?|analysts?)|urban planners?)\b(?<!quantity surveyors?)/i },
@@ -80,7 +82,7 @@ export const STUDY_SUGGESTIONS = [
   "Information Technology", "International Relations", "Journalism", "Law", "Logistics", "Marketing", "Mechanical Engineering", "Medicine",
   "Midwifery", "Mining Engineering", "Nursing", "Nutrition", "Pharmacy", "Procurement", "Project Management", "Psychology",
   "Public Administration", "Public Health", "Quantity Surveying", "Social Work", "Sociology", "Software Engineering", "Statistics",
-  "Telecommunications Engineering", "Tourism", "Veterinary Medicine",
+  "Telecommunications Engineering", "Tourism", "Veterinary Medicine", "Water Engineering",
 ];
 
 export function fieldsIn(text: string): StudyField[] {
@@ -149,7 +151,11 @@ function names(text: string, words: string) {
 /** Why a role fits what someone studied, or null when neither its title nor its requirements name it. */
 export function studyFit(job: { title: string; requirements: string }, studied: Studied): { by: "title" | "advert"; label: string } | null {
   for (const field of studied.fields) if (field.titles?.test(job.title)) return { by: "title", label: field.label };
-  for (const field of studied.fields) if (isNamed(field, job.requirements)) return { by: "advert", label: field.label };
+  for (const field of studied.fields) {
+    // The employer's own words, so the email never claims more than the advert says.
+    const asked = field.names.exec(job.requirements)?.[0] ?? field.exact?.exec(job.requirements)?.[0];
+    if (asked) return { by: "advert", label: asked.replace(/\s+/g, " ").replace(/^[a-z]/, (letter) => letter.toUpperCase()) };
+  }
   for (const words of studied.words) {
     if (names(job.title, words)) return { by: "title", label: words };
     if (names(job.requirements, words)) return { by: "advert", label: words };

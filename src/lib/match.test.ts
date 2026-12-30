@@ -23,6 +23,7 @@ test("sends a role only when its title or its requirements name the studies", ()
   const civil = person("Civil Engineering");
   assert.ok(fits(civil, "Civil Engineer"));
   assert.ok(fits(civil, "Head of Water Production", "Key duties\nBachelor's degree in water engineering, Civil Engineering, or a related field;"));
+  assert.ok(!fits(civil, "Manager, Water Treatment Plant", "Bachelor's Degree in Water Engineering, Chemical Engineering, or a related field"));
   for (const title of ["Senior Engineer", "Software Engineer", "Maintenance Control Center Duty Manager", "Civil Society Officer", "Head of Planning"]) {
     assert.ok(!fits(civil, title), title);
   }
@@ -32,6 +33,7 @@ test("sends a role only when its title or its requirements name the studies", ()
 test("says what the advert asks for", () => {
   const match = matcherFor(person("Accounting"))(role("Loan Officer", "Hold at least a Bachelor's Degree (A0) in Finance, Accounting or Economics."));
   assert.equal(match?.asksFor, "Accounting");
+  assert.equal(matcherFor(person("Software Engineering"))(role("Analyst", "Degree in computer science"))?.asksFor, "Computer science");
 });
 
 test("reads a list of degrees under a heading line, and ignores an employer's own courses", () => {
@@ -77,4 +79,7 @@ test("names one opening the same way whatever source it comes from", () => {
   const first = roleKeys({ title: "Head of Non Revenue Water", company: "Water and Sanitation Corporations Group Ltd (Wasac)" });
   const again = roleKeys({ title: "Head of Non-Revenue Water.", company: "WASAC" });
   assert.ok(first.some((key) => again.includes(key)));
+  const short = roleKeys({ title: "Head of Non Revenue Water (NRW)", company: "WASAC" });
+  assert.ok(first.some((key) => short.includes(key)), "the initials in brackets add nothing");
+  assert.ok(!roleKeys({ title: "Officer (IT)", company: "A" }).some((key) => roleKeys({ title: "Officer (HR)", company: "A" }).includes(key)));
 });
