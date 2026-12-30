@@ -65,7 +65,8 @@ after(() => {
   (globalThis as { sqlite?: { close(): void } }).sqlite?.close();
   globalThis.fetch = realFetch;
   process.chdir(realCwd);
-  fs.rmSync(scratch, { recursive: true, force: true });
+  // Windows can hold on to the closed database for a moment.
+  fs.rmSync(scratch, { recursive: true, force: true, maxRetries: 10, retryDelay: 100 });
 });
 
 function addRole(externalId: string, title: string, sourceId = "test") {
