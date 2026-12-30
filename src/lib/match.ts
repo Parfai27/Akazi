@@ -19,11 +19,11 @@ const PROFESSIONS: { study: RegExp; title: RegExp }[] = [
   },
   {
     study: /\b(mechanic\w*|mechatronic\w*|automotive|manufactur\w*|weld\w*)\b/i,
-    title: /\b(mechanic\w*|mechatronic\w*|automotive|vehicles?|hvac|aircraft|weld\w*|manufactur\w*|machin\w*|elevator|plumb\w*)\b/i,
+    title: /\b(mechanic\w*|mechatronic\w*|automotive|vehicles?|ev|diagnostics?|hvac|aircraft|aviation|maintenance|weld\w*|manufactur\w*|machin\w*|elevator|plumb\w*)\b/i,
   },
   {
     study: /\b(electric\w*|electronic\w*|mechatronic\w*|energy|renewable|power|telecom\w*)\b/i,
-    title: /\b(electric\w*|electronic\w*|power|energy|solar|scada|automation|instrument\w*|telecom\w*|hardware)\b/i,
+    title: /\b(electric\w*|electronic\w*|ev|batter(y|ies)|maintenance|power|energy|solar|scada|automation|instrument\w*|telecom\w*|hardware)\b/i,
   },
   { study: /\b(mining|metallurg\w*|geolog\w*|minerals?)\b/i, title: /\b(mining|mines?|metallurg\w*|geolog\w*|minerals?|materials)\b/i },
   // Health
@@ -36,6 +36,10 @@ const PROFESSIONS: { study: RegExp; title: RegExp }[] = [
   { study: /\b(laborator\w*|biomedical|lab)\b/i, title: /\b(laborator\w*|biomedical|lab|phlebotom\w*)\b/i },
   { study: /\bdent\w*/i, title: /\bdent\w*/i },
   { study: /\bphysiotherap\w*/i, title: /\b(physiotherap\w*|physical therap\w*)\b/i },
+  {
+    study: /\b(veterinar\w*|animal)\b/i,
+    title: /\b(veterinar\w*|animal|poultry|livestock|planetary)\b/i,
+  },
   { study: /\b(public health|epidemiolog\w*|global health|community health)\b/i, title: /\b(public health|epidemiolog\w*|global health|community health)\b/i },
 ];
 
@@ -55,8 +59,12 @@ function words(text: string) {
   return (text.toLowerCase().match(/[a-z]{4,}/g) ?? []).map((word) => word.replace(/s$/, ""));
 }
 
+function professionsOf(studies: string) {
+  return PROFESSIONS.filter((item) => item.study.test(studies));
+}
+
 function otherProfession(title: string, studies: string, remote: boolean) {
-  const mine = PROFESSIONS.filter((item) => item.study.test(studies));
+  const mine = professionsOf(studies);
   if (mine.length === 0) return false;
   if (mine.some((item) => item.title.test(title))) return false;
   if (PROFESSIONS.some((item) => item.title.test(title))) return true;
@@ -81,5 +89,7 @@ export function matchScore(job: MatchJob, person: MatchPerson): number {
     // Studies no rule recognises, such as theology, match only roles that name them.
     return 0;
   }
-  return 1 + Math.min(named, 2) * 3 + (remote ? 0 : 4) + (postedRecently(job) ? 1 : 0);
+  // A role in the person's own profession goes above one that is only the right kind of work.
+  const own = professionsOf(person.studies).some((item) => item.title.test(job.title));
+  return 1 + (own ? 4 : 0) + Math.min(named, 2) * 3 + (remote ? 0 : 4) + (postedRecently(job) ? 1 : 0);
 }

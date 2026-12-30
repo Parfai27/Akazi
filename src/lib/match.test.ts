@@ -48,6 +48,18 @@ test("keeps professions within health apart", () => {
   assert.ok(!fits("Dentist", nurse));
 });
 
+test("puts the person's own profession first and leaves out look-alike roles seen on the live site", () => {
+  const civil = person("Civil Engineering");
+  for (const title of ["Maintenance Control Center Duty Manager", "Battery & Diagnostics Technicians", "EV Technicians"]) {
+    assert.ok(!fits(title, civil), title);
+    assert.ok(fits(title, person("Electrical Engineering")), title);
+  }
+  assert.ok(matchScore(role("Head of Water Production"), civil) > matchScore(role("Senior Engineer"), civil));
+  const nurse = person("Nursing");
+  assert.ok(!fits("Poultry Health Field Support Consultant", nurse));
+  assert.ok(matchScore(role("Therapeutic Efficacy Study Nurse Coordinator"), nurse) > matchScore(role("Health Collaborative Manager"), nurse));
+});
+
 test("matches studies no rule knows only by name, and never on nothing", () => {
   assert.deepEqual(kindsFromStudies("Theology"), []);
   assert.ok(fits("Theology Instructor", person("Theology")));
